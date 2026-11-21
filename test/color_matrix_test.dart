@@ -11,8 +11,10 @@ void expectRgb(List<double> got, List<double> want, {double eps = 1e-9}) {
 void main() {
   group('ColorMatrix 합성', () {
     test('identity ∘ identity = identity', () {
-      expect(ColorMatrix.identity.then(ColorMatrix.identity).m,
-          ColorMatrix.identity.m);
+      expect(
+        ColorMatrix.identity.then(ColorMatrix.identity).m,
+        ColorMatrix.identity.m,
+      );
     });
 
     test('합성 결과는 순차 적용과 같다', () {
@@ -41,19 +43,29 @@ void main() {
     });
 
     test('채도 변화는 회색을 바꾸지 않는다', () {
-      expectRgb(ColorMatrix.saturation(1.8).applyRgb(0.4, 0.4, 0.4),
-          [0.4, 0.4, 0.4]);
+      expectRgb(ColorMatrix.saturation(1.8).applyRgb(0.4, 0.4, 0.4), [
+        0.4,
+        0.4,
+        0.4,
+      ]);
     });
 
     test('대비는 0.5 를 고정점으로 한다', () {
-      expectRgb(
-          ColorMatrix.contrast(0.7).applyRgb(0.5, 0.5, 0.5), [0.5, 0.5, 0.5]);
+      expectRgb(ColorMatrix.contrast(0.7).applyRgb(0.5, 0.5, 0.5), [
+        0.5,
+        0.5,
+        0.5,
+      ]);
       final hi = ColorMatrix.contrast(0.5).applyRgb(0.8, 0.8, 0.8);
       expect(hi[0], greaterThan(0.8));
     });
 
     test('노출 +1EV 는 2배', () {
-      expectRgb(ColorMatrix.exposure(1).applyRgb(0.1, 0.2, 0.3), [0.2, 0.4, 0.6]);
+      expectRgb(ColorMatrix.exposure(1).applyRgb(0.1, 0.2, 0.3), [
+        0.2,
+        0.4,
+        0.6,
+      ]);
     });
 
     test('따뜻하게 하면 R 증가 B 감소', () {
@@ -98,12 +110,13 @@ void main() {
   group('FilmParams JSON', () {
     test('왕복 변환', () {
       const p = FilmParams(
-          contrast: 0.3,
-          mono: true,
-          monoFilter: MonoFilter.red,
-          grain: 0.4,
-          shadowHue: 180,
-          shadowTintAmount: 0.2);
+        contrast: 0.3,
+        mono: true,
+        monoFilter: MonoFilter.red,
+        grain: 0.4,
+        shadowHue: 180,
+        shadowTintAmount: 0.2,
+      );
       expect(FilmParams.fromJson(p.toJson()), p);
     });
 

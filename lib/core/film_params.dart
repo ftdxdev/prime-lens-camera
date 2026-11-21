@@ -116,25 +116,25 @@ class FilmParams {
   }
 
   Map<String, dynamic> toJson() => {
-        'exposure': exposure,
-        'contrast': contrast,
-        'saturation': saturation,
-        'warmth': warmth,
-        'tint': tint,
-        'highlights': highlights,
-        'shadows': shadows,
-        'fade': fade,
-        'clarity': clarity,
-        'grain': grain,
-        'grainSize': grainSize,
-        'vignette': vignette,
-        'mono': mono,
-        'monoFilter': monoFilter.name,
-        'shadowHue': shadowHue,
-        'shadowTintAmount': shadowTintAmount,
-        'highlightHue': highlightHue,
-        'highlightTintAmount': highlightTintAmount,
-      };
+    'exposure': exposure,
+    'contrast': contrast,
+    'saturation': saturation,
+    'warmth': warmth,
+    'tint': tint,
+    'highlights': highlights,
+    'shadows': shadows,
+    'fade': fade,
+    'clarity': clarity,
+    'grain': grain,
+    'grainSize': grainSize,
+    'vignette': vignette,
+    'mono': mono,
+    'monoFilter': monoFilter.name,
+    'shadowHue': shadowHue,
+    'shadowTintAmount': shadowTintAmount,
+    'highlightHue': highlightHue,
+    'highlightTintAmount': highlightTintAmount,
+  };
 
   factory FilmParams.fromJson(Map<String, dynamic> j) {
     double d(String k, double def) {

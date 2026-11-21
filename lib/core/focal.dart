@@ -63,7 +63,9 @@ class ZoomPlan {
   ZoomPlan withLens(LensSpec? l) {
     if (l == null) return this;
     double dig;
-    if (l.eqMax != null && effectiveFocal >= l.eq && effectiveFocal <= l.eqMax!) {
+    if (l.eqMax != null &&
+        effectiveFocal >= l.eq &&
+        effectiveFocal <= l.eqMax!) {
       dig = 1;
     } else if (l.eqMax != null && effectiveFocal > l.eqMax!) {
       dig = effectiveFocal / l.eqMax!;
@@ -139,8 +141,11 @@ class FocalMapper {
 
   /// 렌즈(보정 표)에서 목표 화각에 쓸 렌즈: 목표 이하에서 가장 긴 렌즈.
   /// [widestReachable] 보다 넓은 렌즈(줌으로 도달 불가)는 제외한다.
-  static LensSpec? expectedLens(List<LensSpec> lenses, double targetEq,
-      {double widestReachable = 0}) {
+  static LensSpec? expectedLens(
+    List<LensSpec> lenses,
+    double targetEq, {
+    double widestReachable = 0,
+  }) {
     final ok = lenses.where((l) => l.eq >= widestReachable * 0.97).toList()
       ..sort((a, b) => a.eq.compareTo(b.eq));
     if (ok.isEmpty) return null;
@@ -185,13 +190,20 @@ class FocalMapper {
     final candidates = camera.logical
         ? lenses
         : [
-            lenses.reduce((a, b) =>
-                (a.eq - camera.eqFocal).abs() <= (b.eq - camera.eqFocal).abs()
-                    ? a
-                    : b)
+            lenses.reduce(
+              (a, b) =>
+                  (a.eq - camera.eqFocal).abs() <= (b.eq - camera.eqFocal).abs()
+                  ? a
+                  : b,
+            ),
           ];
-    return p.withLens(expectedLens(candidates, p.effectiveFocal,
-        widestReachable: camera.logical ? camera.widestEq : 0));
+    return p.withLens(
+      expectedLens(
+        candidates,
+        p.effectiveFocal,
+        widestReachable: camera.logical ? camera.widestEq : 0,
+      ),
+    );
   }
 
   /// 크롭 배율이 있을 때 프리뷰에 그릴 프레임 라인 비율 (0..1, 화면 대비 크기).

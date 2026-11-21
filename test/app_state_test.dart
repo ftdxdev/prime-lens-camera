@@ -9,8 +9,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final s = AppState(prefs);
-    final saved = await s.upsertCustom(const Preset(
-        id: 'chrome', name: '내 크롬', params: FilmParams(contrast: 0.4)));
+    final saved = await s.upsertCustom(
+      const Preset(
+        id: 'chrome',
+        name: '내 크롬',
+        params: FilmParams(contrast: 0.4),
+      ),
+    );
     expect(saved.id, isNot('chrome')); // 내장 id 덮어쓰기 금지
     expect(s.selectedId, saved.id);
 

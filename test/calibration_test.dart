@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focal_cam/core/calibration.dart';
 import 'package:focal_cam/core/focal.dart';
 
-final table =
-    DeviceProfileTable.parse(File('assets/device_profiles.json').readAsStringSync());
+final table = DeviceProfileTable.parse(
+  File('assets/device_profiles.json').readAsStringSync(),
+);
 
 DeviceProfile profile(String platform, String model) {
   final p = table.match(platform, model);
@@ -14,18 +15,23 @@ DeviceProfile profile(String platform, String model) {
 }
 
 /// 안드로이드 논리 카메라 하나로 쓰는 경우의 계획.
-ZoomPlan androidPlan(String model, int target,
-    {double minZoom = 0.6, double maxZoom = 100}) {
+ZoomPlan androidPlan(
+  String model,
+  int target, {
+  double minZoom = 0.6,
+  double maxZoom = 100,
+}) {
   final p = profile('android', model);
   return FocalMapper.planWithCalibration(
     targetEq: target.toDouble(),
     camera: LensInfo(
-        id: '0',
-        eqFocal: p.wide.eq,
-        minZoom: minZoom,
-        maxZoom: maxZoom,
-        primary: true,
-        logical: true),
+      id: '0',
+      eqFocal: p.wide.eq,
+      minZoom: minZoom,
+      maxZoom: maxZoom,
+      primary: true,
+      logical: true,
+    ),
     lenses: p.lenses,
   );
 }
@@ -36,23 +42,28 @@ ZoomPlan iosPlan(String id, int target) {
   final cams = [
     for (final l in p.lenses)
       LensInfo(
-          id: l.kind.name,
-          eqFocal: l.eq,
-          minZoom: 1,
-          maxZoom: 10,
-          primary: l.kind == LensKind.wide),
+        id: l.kind.name,
+        eqFocal: l.eq,
+        minZoom: 1,
+        maxZoom: 10,
+        primary: l.kind == LensKind.wide,
+      ),
   ];
   final cam = FocalMapper.selectCamera(cams, target.toDouble());
   return FocalMapper.planWithCalibration(
-      targetEq: target.toDouble(), camera: cam, lenses: p.lenses);
+    targetEq: target.toDouble(),
+    camera: cam,
+    lenses: p.lenses,
+  );
 }
 
 void main() {
   group('35mm 환산 계산', () {
     test('풀프레임 36x24 센서의 50mm 는 50mm', () {
       expect(
-          equivalentFocal(focalMm: 50, sensorWmm: 36, sensorHmm: 24),
-          closeTo(50, 0.01));
+        equivalentFocal(focalMm: 50, sensorWmm: 36, sensorHmm: 24),
+        closeTo(50, 0.01),
+      );
     });
 
     test('1/1.3" 급 센서(9.8x7.35mm) f=6.3mm ≈ 22mm', () {
@@ -63,19 +74,22 @@ void main() {
     test('active array 가 픽셀 배열보다 작으면 환산값이 길어진다', () {
       final full = equivalentFocal(focalMm: 5, sensorWmm: 8, sensorHmm: 6);
       final cropped = equivalentFocal(
-          focalMm: 5,
-          sensorWmm: 8,
-          sensorHmm: 6,
-          pixelW: 4000,
-          pixelH: 3000,
-          activeW: 3600,
-          activeH: 2700);
+        focalMm: 5,
+        sensorWmm: 8,
+        sensorHmm: 6,
+        pixelW: 4000,
+        pixelH: 3000,
+        activeW: 3600,
+        activeH: 2700,
+      );
       expect(cropped, closeTo(full / 0.9, 1e-9));
     });
 
     test('잘못된 센서 크기는 예외', () {
-      expect(() => equivalentFocal(focalMm: 5, sensorWmm: 0, sensorHmm: 0),
-          throwsArgumentError);
+      expect(
+        () => equivalentFocal(focalMm: 5, sensorWmm: 0, sensorHmm: 0),
+        throwsArgumentError,
+      );
     });
 
     test('화각 → 환산 (대각/가로)', () {
@@ -93,11 +107,17 @@ void main() {
       expect(table.devices.where((d) => d.platform == 'android').length, 10);
       expect(table.devices.where((d) => d.platform == 'ios').length, 10);
       for (final d in table.devices) {
-        expect(d.lenses.where((l) => l.kind == LensKind.wide).length, 1,
-            reason: d.name);
+        expect(
+          d.lenses.where((l) => l.kind == LensKind.wide).length,
+          1,
+          reason: d.name,
+        );
         expect(d.sources, isNotEmpty, reason: d.name);
-        expect(d.prefixes.isNotEmpty || d.models.isNotEmpty, isTrue,
-            reason: d.name);
+        expect(
+          d.prefixes.isNotEmpty || d.models.isNotEmpty,
+          isTrue,
+          reason: d.name,
+        );
         for (final l in d.lenses) {
           expect(l.eq, inInclusiveRange(10, 130), reason: d.name);
         }
@@ -115,8 +135,11 @@ void main() {
         final eq = double.parse(m.group(1)!);
         final fov = double.parse(m.group(2)!);
         final fromFov = equivalentFromDiagonalFov(fov);
-        expect((eq - fromFov).abs() / fromFov, lessThan(0.12),
-            reason: 'eq $eq vs fov $fov (${fromFov.toStringAsFixed(1)})');
+        expect(
+          (eq - fromFov).abs() / fromFov,
+          lessThan(0.12),
+          reason: 'eq $eq vs fov $fov (${fromFov.toStringAsFixed(1)})',
+        );
         n++;
       }
       expect(n, greaterThan(20));
@@ -224,7 +247,12 @@ void main() {
         for (final f in kFocalLengths) {
           final p = d.platform == 'ios'
               ? iosPlan(d.models.first, f)
-              : androidPlan(d.prefixes.isNotEmpty ? '${d.prefixes.first}N' : d.models.first, f);
+              : androidPlan(
+                  d.prefixes.isNotEmpty
+                      ? '${d.prefixes.first}N'
+                      : d.models.first,
+                  f,
+                );
           expect(p.lens, isNotNull, reason: '${d.name} $f');
           expect(p.digital, greaterThanOrEqualTo(1), reason: '${d.name} $f');
           if (!p.limitedWide) {
@@ -248,9 +276,27 @@ void main() {
         'zoomMin': 0.6,
         'zoomMax': 100.0,
         'physicals': [
-          {'id': '2', 'facing': 'back', 'focalLengths': [6.3], 'sensorW': 9.8, 'sensorH': 7.35},
-          {'id': '3', 'facing': 'back', 'focalLengths': [2.2], 'sensorW': 5.6, 'sensorH': 4.2},
-          {'id': '4', 'facing': 'back', 'focalLengths': [6.7], 'sensorW': 3.6, 'sensorH': 2.7},
+          {
+            'id': '2',
+            'facing': 'back',
+            'focalLengths': [6.3],
+            'sensorW': 9.8,
+            'sensorH': 7.35,
+          },
+          {
+            'id': '3',
+            'facing': 'back',
+            'focalLengths': [2.2],
+            'sensorW': 5.6,
+            'sensorH': 4.2,
+          },
+          {
+            'id': '4',
+            'facing': 'back',
+            'focalLengths': [6.7],
+            'sensorW': 3.6,
+            'sensorH': 2.7,
+          },
         ],
       }),
       CameraChars.fromMap({
@@ -258,32 +304,40 @@ void main() {
         'facing': 'front',
         'focalLengths': [3.0],
         'sensorW': 4.0,
-        'sensorH': 3.0
+        'sensorH': 3.0,
       }),
     ];
 
     test('물리 카메라별 환산 + 분류', () {
       final a = autoDetectLenses(chars)!;
       expect(a.wideEq, closeTo(22.25, 0.1));
-      expect(a.lenses.map((l) => l.kind).toList(),
-          [LensKind.ultraWide, LensKind.wide, LensKind.tele]);
+      expect(a.lenses.map((l) => l.kind).toList(), [
+        LensKind.ultraWide,
+        LensKind.wide,
+        LensKind.tele,
+      ]);
       expect(a.lenses.first.eq, closeTo(2.2 * 43.2666 / 7.0, 0.05));
       expect(a.lenses.last.eq, closeTo(6.7 * 43.2666 / 4.5, 0.05));
       expect(a.lenses.last.cameraId, '4');
     });
 
     test('iOS 가로 화각 입력도 처리', () {
-      final c = CameraChars.fromMap(
-          {'id': 'x', 'facing': 'back', 'hfov': 73.7, 'kind': 'wide'});
+      final c = CameraChars.fromMap({
+        'id': 'x',
+        'facing': 'back',
+        'hfov': 73.7,
+        'kind': 'wide',
+      });
       expect(c.eq, closeTo(24, 0.1));
     });
 
     test('표에 있는 기기는 표가 우선', () {
       final c = CameraCalibration.resolve(
-          device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
-          table: table,
-          chars: chars,
-          manualWideEq: 26);
+        device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
+        table: table,
+        chars: chars,
+        manualWideEq: 26,
+      );
       expect(c.source, CalibrationSource.table);
       expect(c.wideEq, 23.6);
       expect(c.lenses.length, 4);
@@ -292,19 +346,21 @@ void main() {
 
     test('표에 없으면 자동 감지', () {
       final c = CameraCalibration.resolve(
-          device: const DeviceInfo(platform: 'android', model: 'SM-A566B'),
-          table: table,
-          chars: chars,
-          manualWideEq: 26);
+        device: const DeviceInfo(platform: 'android', model: 'SM-A566B'),
+        table: table,
+        chars: chars,
+        manualWideEq: 26,
+      );
       expect(c.source, CalibrationSource.auto);
       expect(c.wideEq, closeTo(22.25, 0.1));
     });
 
     test('자동 감지도 실패하면 수동값', () {
       final c = CameraCalibration.resolve(
-          device: const DeviceInfo(platform: 'android', model: 'X'),
-          table: table,
-          manualWideEq: 25);
+        device: const DeviceInfo(platform: 'android', model: 'X'),
+        table: table,
+        manualWideEq: 25,
+      );
       expect(c.source, CalibrationSource.manual);
       expect(c.wideEq, 25);
       expect(c.lenses.single.kind, LensKind.wide);
@@ -312,11 +368,12 @@ void main() {
 
     test('수동 강제는 표보다 우선하고, 감지된 다른 렌즈는 비율로 맞춘다', () {
       final c = CameraCalibration.resolve(
-          device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
-          table: table,
-          chars: chars,
-          manualWideEq: 24,
-          forceManual: true);
+        device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
+        table: table,
+        chars: chars,
+        manualWideEq: 24,
+        forceManual: true,
+      );
       expect(c.source, CalibrationSource.manual);
       expect(c.wideEq, 24);
       final uw = c.lenses.firstWhere((l) => l.kind == LensKind.ultraWide);
@@ -331,7 +388,13 @@ void main() {
       expect(FocalMapper.selectCamera(cams, 24).id, '0');
       expect(FocalMapper.selectCamera(cams, 20).id, '2');
       const logical = [
-        LensInfo(id: '0', eqFocal: 24, minZoom: 0.6, maxZoom: 10, primary: true),
+        LensInfo(
+          id: '0',
+          eqFocal: 24,
+          minZoom: 0.6,
+          maxZoom: 10,
+          primary: true,
+        ),
         LensInfo(id: '2', eqFocal: 13, minZoom: 1, maxZoom: 1),
       ];
       expect(FocalMapper.selectCamera(logical, 20).id, '0');

@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member
-// 에뮬레이터 없이 실제 위젯 트리를 렌더링해 PNG 스크린샷을 만든다.
+// 에뮬레이터 없이 실제 위젯 트리를 렌더링해 PNG 스크린샷을 만든다 (v0.3 "기계식 바디").
 // 실행: flutter test screenshot_test/  (기본 `flutter test`에는 포함되지 않음)
+// 미리보기 사진은 디자인 목업과 같은 CC0 사진(design/source/img/teakle_alley_cc0.jpg).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,29 +9,36 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focal_cam/core/calibration.dart';
-import 'package:focal_cam/core/image_pipeline.dart';
+import 'package:focal_cam/core/film_params.dart';
 import 'package:focal_cam/core/presets.dart';
 import 'package:focal_cam/data/app_state.dart';
 import 'package:focal_cam/ui/camera_screen.dart';
 import 'package:focal_cam/ui/editor_screen.dart';
 import 'package:focal_cam/ui/settings_screen.dart';
+import 'package:focal_cam/ui/theme/fc_tokens.dart';
+import 'package:focal_cam/ui/thumbs.dart';
+import 'package:focal_cam/ui/widgets/film_plate.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _nanum = '/usr/share/fonts/truetype/sand-box/google/Nanum Gothic';
-const _icons =
-    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
 
 Future<void> _loadFonts() async {
   Future<ByteData> f(String p) async =>
       ByteData.sublistView(await File(p).readAsBytes());
-  final roboto = FontLoader('Roboto')
-    ..addFont(f('$_nanum/NanumGothic-Regular.ttf'))
-    ..addFont(f('$_nanum/NanumGothic-Bold.ttf'));
-  await roboto.load();
-  final icons = FontLoader('MaterialIcons')..addFont(f(_icons));
-  await icons.load();
+  await (FontLoader('FcSans')
+        ..addFont(f('assets/fonts/IBMPlexSansKR-Regular.ttf'))
+        ..addFont(f('assets/fonts/IBMPlexSansKR-SemiBold.ttf')))
+      .load();
+  await (FontLoader('FcMono')
+        ..addFont(f('assets/fonts/IBMPlexMono-Regular.ttf'))
+        ..addFont(f('assets/fonts/IBMPlexMono-SemiBold.ttf')))
+      .load();
+  await (FontLoader('Roboto')
+        ..addFont(f('$_nanum/NanumGothic-Regular.ttf'))
+        ..addFont(f('$_nanum/NanumGothic-Bold.ttf')))
+      .load();
 }
 
 final _key = GlobalKey();
@@ -38,25 +46,31 @@ final _key = GlobalKey();
 Future<void> _shot(WidgetTester t, String name) async {
   final ro = _key.currentContext!.findRenderObject() as RenderRepaintBoundary;
   await t.runAsync(() async {
-    final im = await ro.toImage(pixelRatio: 2.625);
+    final im = await ro.toImage(
+      pixelRatio: 3,
+    ); // 360×800dp @3x = 1080×2400 (목업과 같은 배율)
     final bd = await im.toByteData(format: ui.ImageByteFormat.png);
     await File('screenshots/$name.png').writeAsBytes(bd!.buffer.asUint8List());
   });
 }
 
+/// 상태바 24dp 를 흉내 (목업 좌표계와 맞춤).
 Widget _wrap(Widget child) => RepaintBoundary(
-      key: _key,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: Brightness.dark,
-          colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFFFD54F), brightness: Brightness.dark),
-          scaffoldBackgroundColor: Colors.black,
-        ),
-        home: child,
-      ),
-    );
+  key: _key,
+  child: MediaQuery(
+    data: const MediaQueryData(
+      size: Size(360, 800),
+      devicePixelRatio: 3,
+      padding: EdgeInsets.only(top: 24, bottom: 16),
+      viewPadding: EdgeInsets.only(top: 24, bottom: 16),
+    ),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: fcTheme(),
+      home: child,
+    ),
+  ),
+);
 
 void main() {
   setUpAll(_loadFonts);
@@ -66,53 +80,185 @@ void main() {
     return AppState(await SharedPreferences.getInstance());
   }
 
-  // 세로 3:4 샘플 장면
-  final sample = img.encodePng(generateSampleImage(width: 600, height: 800));
+  // 3:4 세로 목업 사진
+  final alley = img.decodeJpg(
+    File('design/source/img/teakle_alley_cc0.jpg').readAsBytesSync(),
+  )!;
+  final preview34 = img.copyResize(alley, width: 900);
+  final previewPng = Uint8List.fromList(img.encodeJpg(preview34, quality: 90));
+  final thumbPng = Uint8List.fromList(
+    img.encodeJpg(img.copyResize(alley, width: 160), quality: 85),
+  );
+  Rgba rgba(int longEdge) {
+    final im = img
+        .copyResize(alley, height: longEdge)
+        .convert(format: img.Format.uint8, numChannels: 4, alpha: 255);
+    return Rgba(Uint8List.fromList(im.toUint8List()), im.width, im.height);
+  }
 
   void phone(WidgetTester t) {
     t.view.physicalSize = const Size(1080, 2400);
-    t.view.devicePixelRatio = 2.625;
+    t.view.devicePixelRatio = 3;
   }
 
   final table = DeviceProfileTable.parse(
-      File('assets/device_profiles.json').readAsStringSync());
-  CameraCalibration cal(String platform, String model) => CameraCalibration.resolve(
-      device: DeviceInfo(platform: platform, model: model),
-      table: table,
-      manualWideEq: 26);
+    File('assets/device_profiles.json').readAsStringSync(),
+  );
+  CameraCalibration cal(String platform, String model) =>
+      CameraCalibration.resolve(
+        device: DeviceInfo(platform: platform, model: model),
+        table: table,
+        manualWideEq: 26,
+      );
 
-  // (파일명, 화각, 프리셋, 기기, 최소줌, 최대줌)
+  final today = AppState.dateKey(DateTime.now());
+  const myNeg = Preset(
+    id: 'c1',
+    name: '내 네거',
+    params: FilmParams(
+      contrast: 0.1,
+      saturation: -0.15,
+      warmth: 0.18,
+      fade: 0.08,
+      grain: 0.2,
+    ),
+  );
+
+  Future<void> pumpCamera(
+    WidgetTester t,
+    AppState s, {
+    double minZ = 0.6,
+    double maxZ = 100,
+    Offset? focus,
+  }) async {
+    final preview = Image.memory(
+      previewPng,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+    );
+    await t.pumpWidget(
+      _wrap(
+        CameraScreen(
+          state: s,
+          demoPreview: preview,
+          demoMinZoom: minZ,
+          demoMaxZoom: maxZ,
+          demoFocus: focus,
+          demoThumbnail: Image.memory(
+            thumbPng,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+          ),
+        ),
+      ),
+    );
+    await t.runAsync(() async {
+      await precacheImage(MemoryImage(previewPng), _key.currentContext!);
+      await precacheImage(MemoryImage(thumbPng), _key.currentContext!);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await t.pump(const Duration(milliseconds: 300));
+  }
+
+  // (파일명, 화각, 프리셋, 기기, 최소줌, 최대줌, 오늘 장수, 초점)
   for (final c in [
-    ('main_35mm_chrome_s26ultra', 35, 'chrome', 'SM-S948N', 0.6, 100.0),
-    ('main_75mm_hardmono_s26ultra', 75, 'hardmono', 'SM-S948N', 0.6, 100.0),
-    ('main_75mm_neg_flip8_crop', 75, 'neg', 'SM-F776N', 0.5, 2.0),
-    ('main_24mm_positive_unknown_limited', 24, 'positive', 'UNKNOWN-1', 1.0, 8.0),
+    (
+      'main_35mm_chrome_s26ultra',
+      35,
+      'chrome',
+      'SM-S948N',
+      0.6,
+      100.0,
+      7,
+      const Offset(246, 330),
+    ),
+    (
+      'main_75mm_hardmono_flip8_crop',
+      75,
+      'hardmono',
+      'SM-F776N',
+      0.5,
+      2.0,
+      12,
+      null,
+    ),
+    (
+      'main_75mm_hardmono_s26ultra',
+      75,
+      'hardmono',
+      'SM-S948N',
+      0.6,
+      100.0,
+      12,
+      null,
+    ),
+    (
+      'main_24mm_positive_unknown_limited',
+      24,
+      'positive',
+      'UNKNOWN-1',
+      1.0,
+      8.0,
+      3,
+      null,
+    ),
   ]) {
     testWidgets('카메라 화면 ${c.$1}', (t) async {
       phone(t);
-      final s = await state({'focal': c.$2, 'selected_preset': c.$3});
-      s.setCalibration(cal('android', c.$4));
-      final preview = Image.memory(sample, fit: BoxFit.cover, gaplessPlayback: true);
-      await t.pumpWidget(_wrap(CameraScreen(
-          state: s, demoPreview: preview, demoMinZoom: c.$5, demoMaxZoom: c.$6)));
-      await t.runAsync(() async {
-        await precacheImage(MemoryImage(sample), _key.currentContext!);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+      final s = await state({
+        'focal': c.$2,
+        'selected_preset': c.$3,
+        'shots_today': c.$7,
+        'shots_date': today,
       });
-      await t.pump(const Duration(milliseconds: 300));
+      s.setCalibration(cal('android', c.$4));
+      await pumpCamera(t, s, minZ: c.$5, maxZ: c.$6, focus: c.$8);
       await _shot(t, c.$1);
     });
   }
 
+  testWidgets('필름 선택 시트', (t) async {
+    phone(t);
+    final s = await state({
+      'focal': 35,
+      'selected_preset': 'chrome',
+      'shots_today': 7,
+      'shots_date': today,
+    });
+    await s.upsertCustom(myNeg);
+    await s.select('chrome');
+    s.setCalibration(cal('android', 'SM-S948N'));
+    ThumbCache.instance.reset();
+    await t.runAsync(() async {
+      ThumbCache.instance.demoSource = rgba(280);
+      await ThumbCache.instance.renderSync(s.allPresets);
+    });
+    await pumpCamera(t, s);
+    await t.tap(find.byType(FilmPlate).first, warnIfMissed: false);
+    await t.tapAt(t.getCenter(find.text('크롬').first));
+    await t.pumpAndSettle();
+    await _shot(t, 'film_select_sheet');
+    ThumbCache.instance.reset();
+  });
+
   testWidgets('편집기', (t) async {
     phone(t);
     final s = await state({});
-    await t.pumpWidget(_wrap(EditorScreen(
-        state: s,
-        initial: kBuiltInPresets.firstWhere((p) => p.id == 'positive'))));
+    late Rgba src;
+    await t.runAsync(() async => src = rgba(900));
+    await t.pumpWidget(
+      _wrap(
+        EditorScreen(
+          state: s,
+          demoSource: src,
+          initial: kBuiltInPresets.firstWhere((p) => p.id == 'positive'),
+        ),
+      ),
+    );
     for (var i = 0; i < 20; i++) {
       await t.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
       await t.pump(const Duration(milliseconds: 50));
     }
     await _shot(t, 'editor_positive');
@@ -121,21 +267,39 @@ void main() {
   testWidgets('설정', (t) async {
     phone(t);
     final s = await state({});
-    s.setCalibration(CameraCalibration.resolve(
-      device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
-      table: table,
-      manualWideEq: 26,
-      chars: [
-        CameraChars.fromMap({
-          'id': '0', 'facing': 'back', 'focalLengths': [6.3], 'sensorW': 9.8,
-          'sensorH': 7.35, 'logical': true, 'zoomMin': 0.6, 'zoomMax': 100.0,
-          'physicals': [
-            {'id': '2', 'focalLengths': [6.3], 'sensorW': 9.8, 'sensorH': 7.35},
-            {'id': '3', 'focalLengths': [2.2], 'sensorW': 5.6, 'sensorH': 4.2},
-          ],
-        }),
-      ],
-    ));
+    s.setCalibration(
+      CameraCalibration.resolve(
+        device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
+        table: table,
+        manualWideEq: 26,
+        chars: [
+          CameraChars.fromMap({
+            'id': '0',
+            'facing': 'back',
+            'focalLengths': [6.3],
+            'sensorW': 9.8,
+            'sensorH': 7.35,
+            'logical': true,
+            'zoomMin': 0.6,
+            'zoomMax': 100.0,
+            'physicals': [
+              {
+                'id': '2',
+                'focalLengths': [6.3],
+                'sensorW': 9.8,
+                'sensorH': 7.35,
+              },
+              {
+                'id': '3',
+                'focalLengths': [2.2],
+                'sensorW': 5.6,
+                'sensorH': 4.2,
+              },
+            ],
+          }),
+        ],
+      ),
+    );
     await t.pumpWidget(_wrap(SettingsScreen(state: s)));
     await t.pump();
     await _shot(t, 'settings');

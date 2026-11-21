@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,10 +14,19 @@ import '../core/focal.dart';
 import '../core/image_pipeline.dart';
 import '../core/presets.dart';
 import '../data/app_state.dart';
+import '../data/device_service.dart';
 import 'editor_screen.dart';
+import 'film_sheet.dart';
 import 'gallery_screen.dart';
 import 'settings_screen.dart';
+import 'theme/fc_icons.dart';
+import 'theme/fc_tokens.dart';
+import 'widgets/fc_controls.dart';
 import 'widgets/film_overlay.dart';
+import 'widgets/film_plate.dart';
+import 'widgets/focal_ring.dart';
+import 'widgets/info_strip.dart';
+import 'widgets/shutter_button.dart';
 
 class CameraScreen extends StatefulWidget {
   final AppState state;
@@ -22,12 +35,19 @@ class CameraScreen extends StatefulWidget {
   final Widget? demoPreview;
   final double demoMinZoom;
   final double demoMaxZoom;
-  const CameraScreen(
-      {super.key,
-      required this.state,
-      this.demoPreview,
-      this.demoMinZoom = 1,
-      this.demoMaxZoom = 2});
+
+  /// 데모용: 초점 표시 위치, 셔터 데크 썸네일.
+  final Offset? demoFocus;
+  final Widget? demoThumbnail;
+  const CameraScreen({
+    super.key,
+    required this.state,
+    this.demoPreview,
+    this.demoMinZoom = 1,
+    this.demoMaxZoom = 2,
+    this.demoFocus,
+    this.demoThumbnail,
+  });
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -49,17 +69,28 @@ class _CameraScreenState extends State<CameraScreen>
   ZoomPlan? _plan;
   FlashMode _flash = FlashMode.off;
   Offset? _focusPoint;
+  int _focusSerial = 0;
+  Timer? _focusTimer;
+  Timer? _failTimer;
+  Timer? _slowTimer;
+  bool _slowOpen = false;
+  bool _blackout = false;
+  bool _failed = false;
+  bool _flipping = false;
+  Offset? _swipeStart, _swipeLast;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     s.addListener(_onState);
+    HardwareKeyboard.instance.addHandler(_onKey);
     _lastCalib = s.calibration;
     if (widget.demoPreview != null) {
       _minZoom = widget.demoMinZoom;
       _maxZoom = widget.demoMaxZoom;
       _plan = _demoPlan();
+      _focusPoint = widget.demoFocus;
     } else {
       _init();
     }
@@ -68,7 +99,11 @@ class _CameraScreenState extends State<CameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     s.removeListener(_onState);
+    _focusTimer?.cancel();
+    _failTimer?.cancel();
+    _slowTimer?.cancel();
     _ctrl?.dispose();
     super.dispose();
   }
@@ -97,6 +132,11 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   Future<void> _init() async {
+    _slowTimer?.cancel();
+    _slowOpen = false;
+    _slowTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) setState(() => _slowOpen = true);
+    });
     try {
       _cameras = await availableCameras();
     } on CameraException catch (e) {
@@ -127,7 +167,9 @@ class _CameraScreenState extends State<CameraScreen>
     final backs = _backCams();
     if (backs.isEmpty) return [];
     final cal = s.calibration;
-    final known = backs.where((c) => c.lensType != CameraLensType.unknown).toList();
+    final known = backs
+        .where((c) => c.lensType != CameraLensType.unknown)
+        .toList();
 
     (double, double) range(String id, double defMin, double defMax) {
       final r = _zoomRanges[id];
@@ -154,7 +196,8 @@ class _CameraScreenState extends State<CameraScreen>
             } else if (kind == LensKind.tele && teles.isNotEmpty) {
               eq = teles[(teleIdx++).clamp(0, teles.length - 1)].eq;
             } else {
-              eq = s.lenses.where((l) => l.kind == kind).firstOrNull?.eq ??
+              eq =
+                  s.lenses.where((l) => l.kind == kind).firstOrNull?.eq ??
                   cal?.eqForCameraId(c.name) ??
                   (kind == LensKind.ultraWide ? s.wideEq * 0.5 : s.wideEq * 3);
             }
@@ -162,18 +205,21 @@ class _CameraScreenState extends State<CameraScreen>
             return (
               c,
               LensInfo(
-                  id: c.name,
-                  eqFocal: eq,
-                  minZoom: mn,
-                  maxZoom: mx,
-                  primary: kind == LensKind.wide)
+                id: c.name,
+                eqFocal: eq,
+                minZoom: mn,
+                maxZoom: mx,
+                primary: kind == LensKind.wide,
+              ),
             );
           }(),
       ];
     }
 
     // 안드로이드: 첫 후면 카메라 = 논리 카메라(줌으로 렌즈 자동 전환), 나머지는 자동 감지 값으로.
-    final primaryRaw = cal?.raw.where((c) => c.id == backs.first.name).firstOrNull;
+    final primaryRaw = cal?.raw
+        .where((c) => c.id == backs.first.name)
+        .firstOrNull;
     final autoPrimaryEq = primaryRaw?.eq;
     final out = <(CameraDescription, LensInfo)>[];
     for (var i = 0; i < backs.length; i++) {
@@ -198,9 +244,12 @@ class _CameraScreenState extends State<CameraScreen>
           minZoom: mn,
           maxZoom: mx,
           primary: isPrimary,
-          logical: isPrimary &&
-              (primaryRaw == null || primaryRaw.logical || (primaryRaw.zoomMin ?? 1) < 1),
-        )
+          logical:
+              isPrimary &&
+              (primaryRaw == null ||
+                  primaryRaw.logical ||
+                  (primaryRaw.zoomMin ?? 1) < 1),
+        ),
       ));
     }
     return out;
@@ -210,33 +259,55 @@ class _CameraScreenState extends State<CameraScreen>
   (CameraDescription, LensInfo) _cameraFor(int focal) {
     if (_front) {
       final f = _cameras.firstWhere(
-          (c) => c.lensDirection == CameraLensDirection.front,
-          orElse: () => _cameras.first);
+        (c) => c.lensDirection == CameraLensDirection.front,
+        orElse: () => _cameras.first,
+      );
       final eq = s.calibration?.eqForCameraId(f.name) ?? 24;
       final (mn, mx) = _zoomRanges[f.name] ?? (1.0, 4.0);
-      return (f, LensInfo(id: f.name, eqFocal: eq, minZoom: mn, maxZoom: mx, primary: true));
+      return (
+        f,
+        LensInfo(
+          id: f.name,
+          eqFocal: eq,
+          minZoom: mn,
+          maxZoom: mx,
+          primary: true,
+        ),
+      );
     }
     final lenses = _backLenses();
     if (lenses.isEmpty) {
       final c = _cameras.first;
-      return (c, LensInfo(id: c.name, eqFocal: s.wideEq, minZoom: _minZoom, maxZoom: _maxZoom, primary: true));
+      return (
+        c,
+        LensInfo(
+          id: c.name,
+          eqFocal: s.wideEq,
+          minZoom: _minZoom,
+          maxZoom: _maxZoom,
+          primary: true,
+        ),
+      );
     }
-    final chosen =
-        FocalMapper.selectCamera(lenses.map((e) => e.$2).toList(), focal.toDouble());
+    final chosen = FocalMapper.selectCamera(
+      lenses.map((e) => e.$2).toList(),
+      focal.toDouble(),
+    );
     return lenses.firstWhere((e) => e.$2.id == chosen.id);
   }
 
   ZoomPlan _demoPlan() => FocalMapper.planWithCalibration(
-        targetEq: s.focal.toDouble(),
-        camera: LensInfo(
-            id: 'demo',
-            eqFocal: s.wideEq,
-            minZoom: _minZoom,
-            maxZoom: _maxZoom,
-            primary: true,
-            logical: true),
-        lenses: s.lenses,
-      );
+    targetEq: s.focal.toDouble(),
+    camera: LensInfo(
+      id: 'demo',
+      eqFocal: s.wideEq,
+      minZoom: _minZoom,
+      maxZoom: _maxZoom,
+      primary: true,
+      logical: true,
+    ),
+    lenses: s.lenses,
+  );
 
   Future<void> _open(CameraDescription cam) async {
     final old = _ctrl;
@@ -257,9 +328,11 @@ class _CameraScreenState extends State<CameraScreen>
       await c.setFlashMode(_flash).catchError((_) {});
     } on CameraException catch (e) {
       await c.dispose();
-      setState(() => _error = e.code == 'CameraAccessDenied'
-          ? '카메라 권한이 필요해요. 설정에서 권한을 허용해 주세요.'
-          : '카메라를 열 수 없어요 (${e.code})');
+      setState(
+        () => _error = e.code == 'CameraAccessDenied'
+            ? '카메라 권한이 필요해요. 설정에서 권한을 허용해 주세요.'
+            : '카메라를 열 수 없어요 (${e.code})',
+      );
       return;
     }
     if (!mounted) {
@@ -299,8 +372,11 @@ class _CameraScreenState extends State<CameraScreen>
       primary: lens.primary,
       logical: lens.logical,
     );
+    // 전면 카메라: 화각 링 비활성 → 렌즈 그대로 (줌 1, 크롭 없음)
     final plan = FocalMapper.planWithCalibration(
-      targetEq: s.focal.toDouble(),
+      targetEq: _front
+          ? camLens.eqFocal * math.max(1.0, _minZoom)
+          : s.focal.toDouble(),
       camera: camLens,
       lenses: _front ? const [] : s.lenses,
     );
@@ -315,75 +391,124 @@ class _CameraScreenState extends State<CameraScreen>
     await _applyFocal();
   }
 
+  /// 셔터 발사 (버튼 onTapUp / 볼륨 키): heavyImpact + 셔터음 + 60ms 블랙아웃 → takePicture.
+  void _fire() {
+    final c = _ctrl;
+    final demo = widget.demoPreview != null;
+    if (_busy || (!demo && (c == null || !c.value.isInitialized))) return;
+    FcHaptics.heavy();
+    if (s.shutterSoundOn) DeviceService.playShutterSound();
+    if (MediaQuery.maybeDisableAnimationsOf(context) != true) {
+      setState(() => _blackout = true);
+      Timer(FcMotion.blackout, () {
+        if (mounted) setState(() => _blackout = false);
+      });
+    }
+    if (!demo) _shoot();
+  }
+
   Future<void> _shoot() async {
     final c = _ctrl;
     if (c == null || _busy || !c.value.isInitialized) return;
     setState(() => _busy = true);
+    final plan = _plan;
+    final preset = s.selected;
     try {
       final shot = await c.takePicture();
       setState(() {
         _busy = false;
         _processing++;
       });
-      _develop(shot, s.selected, _plan?.cropFactor ?? 1);
+      _develop(shot, preset, plan);
     } catch (e) {
       setState(() => _busy = false);
-      _toast('촬영 실패: $e');
+      _fail();
     }
   }
 
-  /// 촬영본을 아이솔레이트에서 현상 → 앱 폴더 저장 → 갤러리 저장.
-  Future<void> _develop(XFile shot, Preset preset, double crop) async {
+  void _fail() {
+    FcHaptics.error();
+    _failTimer?.cancel();
+    setState(() => _failed = true);
+    _failTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _failed = false);
+    });
+  }
+
+  ShotMeta _meta(Preset preset, ZoomPlan? plan) => ShotMeta(
+    focal: _front ? (plan?.effectiveFocal.round() ?? s.focal) : s.focal,
+    effectiveFocal: plan?.effectiveFocal.round() ?? s.focal,
+    lens: _front ? '전면' : (plan?.lens?.kind.label ?? ''),
+    digital: plan?.digital ?? 1,
+    crop: plan?.cropFactor ?? 1,
+    presetId: preset.id,
+    presetName: preset.name,
+    takenAt: DateTime.now(),
+  );
+
+  /// 촬영본을 아이솔레이트에서 현상(+EXIF 기록) → 앱 폴더 저장 → 색인 → 갤러리 저장.
+  Future<void> _develop(XFile shot, Preset preset, ZoomPlan? plan) async {
     try {
+      final meta = _meta(preset, plan);
       final bytes = await shot.readAsBytes();
       final opts = ProcessOptions(
         params: preset.params,
-        cropFactor: crop,
+        cropFactor: plan?.cropFactor ?? 1,
         maxLongEdge: s.maxLongEdge,
         jpegQuality: s.jpegQuality,
         seed: DateTime.now().millisecond,
+        description: meta.exifDescription,
+        focal35: meta.effectiveFocal,
       );
       final out = await processJpegInIsolate(bytes, opts);
-      final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/photos');
+      final dir = Directory(
+        '${(await getApplicationDocumentsDirectory()).path}/photos',
+      );
       await dir.create(recursive: true);
-      final ts = DateTime.now();
+      final ts = meta.takenAt;
       String two(int v) => v.toString().padLeft(2, '0');
       final name =
           'FC_${ts.year}${two(ts.month)}${two(ts.day)}_${two(ts.hour)}${two(ts.minute)}${two(ts.second)}_${preset.id}';
       final file = File('${dir.path}/$name.jpg');
       await file.writeAsBytes(out, flush: true);
-      await s.addRecent(file.path);
+      await s.addRecent(file.path, meta: meta);
+      if (mounted) {
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          '저장됨',
+          TextDirection.ltr,
+        );
+      }
       try {
         if (!await Gal.hasPermission(toAlbum: true)) {
           await Gal.requestPermission(toAlbum: true);
         }
         await Gal.putImage(file.path, album: '포칼캠');
       } catch (e) {
-        _toast('갤러리 저장 실패 (앱 안에는 저장됨): $e');
+        if (mounted) FcInfoBand.show(context, '갤러리 저장 실패 (앱 안에는 저장됨)');
       }
       try {
         await File(shot.path).delete();
       } catch (_) {}
     } catch (e) {
-      _toast('현상 실패: $e');
+      debugPrint('develop failed: $e');
+      _fail();
     } finally {
       if (mounted) setState(() => _processing--);
     }
   }
 
-  void _toast(String msg) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   Future<void> _flip() async {
+    if (_cameras.length < 2) return;
     _front = !_front;
+    setState(() => _flipping = true);
     await _open(_cameraFor(s.focal).$1);
+    await Future<void>.delayed(FcMotion.blackout);
+    if (mounted) setState(() => _flipping = false);
   }
 
   Future<void> _cycleFlash() async {
+    FcHaptics.light();
     const order = [FlashMode.off, FlashMode.auto, FlashMode.always];
     _flash = order[(order.indexOf(_flash) + 1) % order.length];
     try {
@@ -392,374 +517,426 @@ class _CameraScreenState extends State<CameraScreen>
     setState(() {});
   }
 
-  Future<void> _onTapPreview(TapUpDetails d, BoxConstraints box) async {
+  Future<void> _onTapPreview(TapUpDetails d, Size box) async {
+    FcHaptics.light();
+    final p = Offset(
+      d.localPosition.dx / box.width,
+      d.localPosition.dy / box.height,
+    );
+    _focusTimer?.cancel();
+    setState(() {
+      _focusPoint = d.localPosition;
+      _focusSerial++;
+    });
+    _focusTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _focusPoint = null);
+    });
     final c = _ctrl;
     if (c == null) return;
-    final p = Offset(d.localPosition.dx / box.maxWidth,
-        d.localPosition.dy / box.maxHeight);
-    setState(() => _focusPoint = d.localPosition);
     try {
       await c.setFocusPoint(p);
       await c.setExposurePoint(p);
     } catch (_) {}
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (mounted) setState(() => _focusPoint = null);
-    });
+  }
+
+  void _cycleFilm(int dir) {
+    final list = s.allPresets;
+    if (list.isEmpty) return;
+    final i = list.indexWhere((p) => p.id == s.selectedId);
+    final next = list[((i < 0 ? 0 : i) + dir) % list.length];
+    FcHaptics.tick();
+    s.select(next.id);
   }
 
   void _openEditor([Preset? p]) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => EditorScreen(state: s, initial: p ?? s.selected),
-    ));
+    Navigator.of(context).push(
+      FcPageRoute(
+        builder: (_) => EditorScreen(state: s, initial: p ?? s.selected),
+      ),
+    );
   }
+
+  void _newFilter() => _openEditor(
+    Preset(id: AppState.newId(), name: '내 필터', params: s.selected.params),
+  );
+
+  void _openSheet() {
+    showFilmSheet(context, state: s, onEdit: _openEditor, onNew: _newFilter);
+  }
+
+  bool _onKey(KeyEvent e) {
+    if (!s.volumeKeyShutter || !mounted) return false;
+    if (e.logicalKey != LogicalKeyboardKey.audioVolumeUp &&
+        e.logicalKey != LogicalKeyboardKey.audioVolumeDown) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+    if (e is KeyDownEvent) _fire();
+    return true; // 볼륨이 바뀌지 않도록 소비 (반복·업 이벤트 포함)
+  }
+
+  // ---------------- 화면 ----------------
 
   @override
   Widget build(BuildContext context) {
     final preset = s.selected;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _topBar(),
-            Expanded(child: _previewArea(preset)),
-            _focalBar(),
-            _presetStrip(),
-            _bottomBar(),
-          ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: FcColors.bg,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: FcColors.bg,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: FcColors.bg,
+        body: SafeArea(
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth;
+              final vfH = w * 4 / 3;
+              const top = 48.0, strip = 32.0, ring = 60.0, plate = 48.0;
+              var deck = 110.0;
+              var extra =
+                  c.maxHeight - (top + vfH + strip + ring + plate + deck);
+              var overlayStrip = false;
+              if (extra < 0) {
+                // 낮은 화면: 셔터 데크 96 까지 줄이고, 그래도 모자라면 정보 스트립을 뷰파인더 안쪽에 겹친다.
+                final cut = math.min(14.0, -extra);
+                deck -= cut;
+                extra += cut;
+                if (extra < 0) {
+                  overlayStrip = true;
+                  extra += strip;
+                }
+                if (extra < 0) extra = 0;
+              }
+              final infoStrip = InfoStrip(
+                target: s.focal,
+                plan: _plan,
+                front: _front,
+                processing: _processing,
+                failed: _failed,
+                shotsToday: s.shotsToday,
+                background: overlayStrip ? FcColors.readoutPlate : null,
+              );
+              return Column(
+                children: [
+                  _topBar(),
+                  SizedBox(height: extra / 3),
+                  SizedBox(
+                    width: w,
+                    height: vfH,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _viewfinder(preset, Size(w, vfH)),
+                        ),
+                        if (overlayStrip)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: infoStrip,
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (!overlayStrip) infoStrip,
+                  SizedBox(
+                    height: ring,
+                    child: FocalRing(
+                      values: kFocalLengths,
+                      selected: s.focal,
+                      enabled: !_front,
+                      limitedValue: (_plan?.limitedWide ?? false)
+                          ? s.focal
+                          : null,
+                      onChanged: _selectFocal,
+                    ),
+                  ),
+                  FilmPlate(
+                    name: preset.name,
+                    mine: !preset.builtIn,
+                    onOpen: _openSheet,
+                    onEdit: () => _openEditor(),
+                    onPrev: () => _cycleFilm(-1),
+                    onNext: () => _cycleFilm(1),
+                  ),
+                  SizedBox(height: extra * 2 / 3),
+                  SizedBox(height: deck, child: _deck(w)),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
   Widget _topBar() {
-    final flashIcon = switch (_flash) {
-      FlashMode.off => Icons.flash_off,
-      FlashMode.auto => Icons.flash_auto,
-      _ => Icons.flash_on,
+    final (icon, text) = switch (_flash) {
+      FlashMode.off => (FcIconData.flashOff, 'OFF'),
+      FlashMode.auto => (FcIconData.flashAuto, 'AUTO'),
+      _ => (FcIconData.flashOn, 'ON'),
+    };
+    final flashValue = switch (_flash) {
+      FlashMode.off => '꺼짐',
+      FlashMode.auto => '자동',
+      _ => '켜짐',
     };
     return SizedBox(
       height: 48,
       child: Row(
         children: [
-          IconButton(
-            tooltip: '플래시',
-            onPressed: _cycleFlash,
-            icon: Icon(flashIcon, color: Colors.white),
+          const SizedBox(width: 4),
+          FcPress(
+            width: 72,
+            onTap: _front ? null : _cycleFlash,
+            semanticLabel: '플래시',
+            semanticValue: flashValue,
+            semanticHint: '두 번 탭하여 변경',
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FcIcon(icon, size: 20),
+                const SizedBox(width: 4),
+                Text(
+                  text,
+                  style: FcText.readout.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: _flash == FlashMode.always
+                        ? FcColors.signal
+                        : FcColors.ink,
+                  ),
+                ),
+              ],
+            ),
           ),
-          IconButton(
-            tooltip: '그리드',
-            onPressed: () => s.setShowGrid(!s.showGrid),
-            icon: Icon(s.showGrid ? Icons.grid_on : Icons.grid_off,
-                color: Colors.white),
+          FcPress(
+            onTap: () {
+              FcHaptics.light();
+              s.setShowGrid(!s.showGrid);
+            },
+            semanticLabel: '격자',
+            toggled: s.showGrid,
+            child: FcIcon(
+              s.showGrid ? FcIconData.grid : FcIconData.gridOff,
+              color: s.showGrid ? FcColors.ink : FcColors.mute,
+            ),
           ),
-          const Spacer(),
-          Text('포칼캠',
-              style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 2)),
-          const Spacer(),
-          IconButton(
-            tooltip: '필터 편집',
-            onPressed: () => _openEditor(),
-            icon: const Icon(Icons.tune, color: Colors.white),
+          Expanded(
+            child: ExcludeSemantics(
+              child: Center(
+                child: Text(
+                  'FOCALCAM',
+                  style: FcText.engrave.copyWith(letterSpacing: 3),
+                ),
+              ),
+            ),
           ),
-          IconButton(
-            tooltip: '설정',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => SettingsScreen(state: s))),
-            icon: const Icon(Icons.settings_outlined, color: Colors.white),
+          FcIconButton(
+            FcIconData.tune,
+            onTap: () => _openEditor(),
+            label: '필터 편집',
           ),
+          FcIconButton(
+            FcIconData.settings,
+            onTap: () => Navigator.of(context)
+                .push(FcPageRoute(builder: (_) => SettingsScreen(state: s))),
+            label: '설정',
+          ),
+          const SizedBox(width: 4),
         ],
       ),
     );
   }
 
-  Widget _previewArea(Preset preset) {
+  Widget _viewfinder(Preset preset, Size size) {
     final c = _ctrl;
+    final demo = widget.demoPreview;
+    final plan = _plan;
+    Widget? preview;
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.no_photography_outlined,
-                color: Colors.white54, size: 48),
+      return Container(
+        color: FcColors.bg,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const FcIcon(FcIconData.noPhoto, size: 32, color: FcColors.mute),
             const SizedBox(height: 12),
-            Text(_error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70)),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: FcText.body.copyWith(color: FcColors.mute),
+            ),
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: _init, child: const Text('다시 시도')),
-          ]),
+            FcOutlineButton(
+              '다시 시도',
+              onTap: () {
+                setState(() => _error = null);
+                _init();
+              },
+            ),
+          ],
         ),
       );
     }
-    final demo = widget.demoPreview;
-    if (demo == null && (c == null || !c.value.isInitialized)) {
-      return const Center(
-          child: CircularProgressIndicator(color: Colors.white54));
+    if (demo != null) {
+      preview = demo;
+    } else if (c != null && c.value.isInitialized && !_flipping) {
+      final ps = c.value.previewSize;
+      // 세로 화면: 프리뷰 가로/세로를 바꿔 cover 로 채움
+      final pw = ps == null ? 3.0 : math.min(ps.width, ps.height);
+      final ph = ps == null ? 4.0 : math.max(ps.width, ps.height);
+      preview = FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox(width: pw, height: ph, child: CameraPreview(c)),
+      );
     }
-    final plan = _plan;
-    return Center(
-      child: AspectRatio(
-        aspectRatio: demo != null ? 3 / 4 : 1 / c!.value.aspectRatio,
-        child: LayoutBuilder(builder: (context, box) {
-          return GestureDetector(
-            onTapUp: (d) => _onTapPreview(d, box),
-            child: Stack(fit: StackFit.expand, children: [
-              ClipRect(
-                child: FilmLook(
-                    params: preset.params,
-                    child: demo ?? CameraPreview(c!)),
-              ),
-              CustomPaint(
-                painter: FrameLinesPainter(
-                  grid: s.showGrid,
-                  frameFraction:
-                      plan == null ? 1 : FocalMapper.frameFraction(plan),
-                ),
-              ),
-              Positioned(
-                left: 12,
-                top: 12,
-                child: _badge(plan),
-              ),
-              if (_focusPoint != null)
-                Positioned(
-                  left: _focusPoint!.dx - 30,
-                  top: _focusPoint!.dy - 30,
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFFFD54F)),
-                        borderRadius: BorderRadius.circular(4)),
-                  ),
-                ),
-              if (_processing > 0)
-                Positioned(
-                  right: 12,
-                  top: 12,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(12)),
-                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 1.5, color: Colors.white)),
-                      SizedBox(width: 6),
-                      Text('현상 중',
-                          style: TextStyle(color: Colors.white, fontSize: 12)),
-                    ]),
-                  ),
-                ),
-            ]),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _badge(ZoomPlan? plan) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-          color: Colors.black54, borderRadius: BorderRadius.circular(4)),
-      child: Text(focalBadgeText(s.focal, plan, s.selected.name),
-          style: const TextStyle(
-              color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-    );
-  }
-
-  Widget _focalBar() {
-    return SizedBox(
-      height: 52,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (final f in kFocalLengths)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _FocalChip(
-                label: '$f',
-                selected: s.focal == f,
-                onTap: () => _selectFocal(f),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _presetStrip() {
-    final list = s.allPresets;
-    return SizedBox(
-      height: 64,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: list.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          if (i == list.length) {
-            return _PresetTile(
-              name: '+ 새 필터',
-              selected: false,
-              onTap: () => _openEditor(Preset(
-                  id: AppState.newId(),
-                  name: '내 필터',
-                  params: s.selected.params)),
-            );
+    final frac = plan == null || _front ? 1.0 : FocalMapper.frameFraction(plan);
+    return Semantics(
+      label: '뷰파인더',
+      hint: '두 번 탭하여 초점 맞추기, 좌우로 밀어 필름 바꾸기',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: preview == null ? null : (d) => _onTapPreview(d, size),
+        onHorizontalDragStart: (d) => _swipeStart = d.globalPosition,
+        onHorizontalDragUpdate: (d) => _swipeLast = d.globalPosition,
+        onHorizontalDragEnd: (d) {
+          final st = _swipeStart, last = _swipeLast;
+          _swipeStart = _swipeLast = null;
+          if (st == null || last == null) return;
+          final dx = last.dx - st.dx, dy = (last.dy - st.dy).abs();
+          final v = d.primaryVelocity ?? 0;
+          if (dx.abs() >= 48 && v.abs() >= 300 && dy < 32) {
+            _cycleFilm(dx < 0 ? 1 : -1);
           }
-          final p = list[i];
-          return _PresetTile(
-            name: p.name,
-            custom: !p.builtIn,
-            selected: p.id == s.selectedId,
-            onTap: () => s.select(p.id),
-            onLongPress: () => _openEditor(p),
-          );
         },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: FcColors.bg),
+            if (preview != null)
+              ClipRect(
+                child: FilmLook(params: preset.params, child: preview),
+              ),
+            IgnorePointer(
+              child: CustomPaint(
+                painter: FrameLinesPainter(
+                  grid: s.showGrid && preview != null,
+                  corners: s.frameCornersOn || preview == null,
+                  frameFraction: frac,
+                  cropFactor: plan?.cropFactor ?? 1,
+                ),
+              ),
+            ),
+            if (preview == null && _slowOpen)
+              Center(
+                child: Text(
+                  '준비 중',
+                  style: FcText.caption.copyWith(color: FcColors.mute),
+                ),
+              ),
+            if (_focusPoint != null)
+              Positioned(
+                left: _focusPoint!.dx - 36,
+                top: _focusPoint!.dy - 36,
+                width: 72,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(_focusSerial),
+                  tween: Tween(begin: 72, end: 64),
+                  duration: FcMotion.of(context, FcMotion.focusIn),
+                  curve: Curves.easeOut,
+                  builder: (_, v, _) => Padding(
+                    padding: EdgeInsets.only(top: (72 - v) / 2),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: FocusMark(size: v),
+                    ),
+                  ),
+                ),
+              ),
+            if (_blackout) const ColoredBox(color: FcColors.bg),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _bottomBar() {
+  Widget _deck(double w) {
     final last = s.recent.isNotEmpty ? s.recent.first : null;
-    return SizedBox(
-      height: 104,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          GestureDetector(
-            onTap: last == null
-                ? null
-                : () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => GalleryScreen(state: s))),
-            child: Container(
-              width: 52,
-              height: 52,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white38),
-                color: Colors.white10,
-              ),
-              child: last == null
-                  ? const Icon(Icons.photo_outlined, color: Colors.white38)
-                  : Image.file(File(last),
-                      fit: BoxFit.cover, cacheWidth: 160, key: ValueKey(last)),
-            ),
-          ),
-          GestureDetector(
-            onTap: _shoot,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
-              ),
-              padding: const EdgeInsets.all(5),
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _busy ? Colors.white54 : Colors.white,
+    Widget thumb;
+    if (widget.demoThumbnail != null) {
+      thumb = widget.demoThumbnail!;
+    } else if (last != null) {
+      thumb = Image.file(
+        File(last),
+        fit: BoxFit.cover,
+        cacheWidth: 160,
+        gaplessPlayback: true,
+      );
+    } else {
+      thumb = const Center(
+        child: FcIcon(FcIconData.image, size: 18, color: FcColors.mute),
+      );
+    }
+    return Stack(
+      children: [
+        Positioned(
+          left: 64 - 28,
+          top: 48 - 28,
+          width: 56,
+          height: 56,
+          child: Semantics(
+            button: true,
+            label: last == null && widget.demoThumbnail == null
+                ? '최근 사진 없음'
+                : '최근 사진 보기',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context)
+                  .push(FcPageRoute(builder: (_) => GalleryScreen(state: s))),
+              child: Center(
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(color: FcColors.line2),
+                  ),
+                  child: thumb,
                 ),
               ),
             ),
           ),
-          IconButton(
-            tooltip: '카메라 전환',
-            iconSize: 30,
-            onPressed: _cameras.length > 1 ? _flip : null,
-            icon: const Icon(Icons.flip_camera_android, color: Colors.white),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FocalChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _FocalChip(
-      {required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 50,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFFD54F) : Colors.white10,
-          borderRadius: BorderRadius.circular(17),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.black : Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
+        Positioned(
+          left: w / 2 - 40,
+          top: 48 - 40,
+          child: ShutterButton(onFire: _fire, busy: _busy),
+        ),
+        Positioned(
+          left: w - 64 - 24,
+          top: 48 - 24,
+          child: FcPress(
+            onTap: _cameras.length > 1 || widget.demoPreview != null
+                ? _flip
+                : null,
+            semanticLabel: '카메라 전환',
+            semanticValue: _front ? '전면' : '후면',
+            child: const FcIcon(FcIconData.cameraSwitch, size: 24),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PresetTile extends StatelessWidget {
-  final String name;
-  final bool selected;
-  final bool custom;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-  const _PresetTile({
-    required this.name,
-    required this.selected,
-    required this.onTap,
-    this.custom = false,
-    this.onLongPress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-              color: selected ? const Color(0xFFFFD54F) : Colors.white24,
-              width: selected ? 1.5 : 1),
-          color: selected ? Colors.white12 : Colors.transparent,
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(name,
-              style: TextStyle(
-                  color: selected ? const Color(0xFFFFD54F) : Colors.white,
-                  fontWeight: FontWeight.w600)),
-          if (custom)
-            const Text('내 필터',
-                style: TextStyle(color: Colors.white38, fontSize: 10)),
-        ]),
-      ),
+      ],
     );
   }
 }

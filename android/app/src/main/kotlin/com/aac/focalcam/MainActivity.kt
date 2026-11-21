@@ -4,6 +4,7 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
+import android.media.MediaActionSound
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -16,8 +17,14 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val channel = "com.aac.focalcam/device"
 
+    /** 시스템 셔터음 (음원 라이선스 문제 없음). 앱 시작 시 미리 로드. */
+    private val shutterSound: MediaActionSound by lazy {
+        MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        try { shutterSound } catch (_: Exception) {}
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDeviceInfo" -> result.success(
@@ -34,6 +41,14 @@ class MainActivity : FlutterActivity() {
                         result.success(readCameras())
                     } catch (e: Exception) {
                         result.error("camera_chars", e.message, null)
+                    }
+                }
+                "playShutterSound" -> {
+                    try {
+                        shutterSound.play(MediaActionSound.SHUTTER_CLICK)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
                     }
                 }
                 else -> result.notImplemented()
@@ -98,5 +113,10 @@ class MainActivity : FlutterActivity() {
             m["physicals"] = phys
         }
         return m
+    }
+
+    override fun onDestroy() {
+        try { shutterSound.release() } catch (_: Exception) {}
+        super.onDestroy()
     }
 }

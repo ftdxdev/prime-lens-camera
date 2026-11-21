@@ -1,4 +1,5 @@
 import AVFoundation
+import AudioToolbox
 import Flutter
 import UIKit
 
@@ -36,6 +37,9 @@ enum FocalCamDeviceChannel {
           "manufacturer": "Apple",
           "system": UIDevice.current.systemVersion,
         ])
+      case "playShutterSound":
+        AudioServicesPlaySystemSound(1108) // 시스템 카메라 셔터음
+        result(true)
       case "getCameraCharacteristics":
         result(readCameras())
       default:

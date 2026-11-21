@@ -14,13 +14,47 @@ class ProcessOptions {
   final int? maxLongEdge;
   final int jpegQuality;
   final int seed;
+
+  /// EXIF 에 기록할 촬영 정보 (ImageDescription / UserComment). null 이면 기록 안 함.
+  final String? description;
+
+  /// EXIF FocalLengthIn35mmFilm (mm).
+  final int? focal35;
   const ProcessOptions({
     required this.params,
     this.cropFactor = 1,
     this.maxLongEdge,
     this.jpegQuality = 92,
     this.seed = 7,
+    this.description,
+    this.focal35,
   });
+}
+
+/// 원본 EXIF 를 유지하면서 방향·크기·썸네일을 결과에 맞게 고치고 촬영 정보를 쓴다.
+img.ExifData buildExif(img.ExifData source, ProcessOptions o, int w, int h) {
+  final exif = img.ExifData.from(source);
+  exif.directories.remove('ifd1'); // 원본 썸네일 (크롭 전) 제거
+  final ifd0 = exif.imageIfd;
+  ifd0.data.remove(0x0112); // Orientation (이미 회전 반영)
+  ifd0[0x0131] = img.IfdValueAscii('FocalCam');
+  if (o.description != null) {
+    ifd0[0x010E] = img.IfdValueAscii(o.description!);
+  }
+  final ex = exif.exifIfd;
+  ex.data.remove(0xA002);
+  ex.data.remove(0xA003);
+  ex[0xA002] = img.IfdValueLong(w);
+  ex[0xA003] = img.IfdValueLong(h);
+  if (o.focal35 != null) ex[0xA405] = img.IfdValueShort(o.focal35!);
+  if (o.description != null) {
+    // UserComment: 8바이트 문자셋 머리 + ASCII 본문
+    ex[0x9286] = img.IfdValueUndefined.list([
+      ...'ASCII\u0000\u0000\u0000'.codeUnits,
+      ...o.description!.codeUnits.map((c) => c < 128 ? c : 0x3F),
+    ]);
+  }
+  return exif;
 }
 
 /// 톤 커브 LUT (입력 0..1을 [size] 단계로, 출력 0..1).
@@ -73,7 +107,8 @@ class _LumaGrid {
       final gy = (y * gh ~/ h);
       for (var x = 0; x < w; x += stepX) {
         final i = (y * w + x) * ch;
-        final l = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+        final l =
+            (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
         final gi = gy * gw + (x * gw ~/ w);
         acc[gi] += l;
         cnt[gi]++;
@@ -108,16 +143,26 @@ class _LumaGrid {
 
 /// RGB(A) 8비트 버퍼에 필름 룩을 제자리(in-place) 적용.
 /// [channels]는 3 또는 4.
-void applyFilmToBuffer(Uint8List px, int w, int h, int channels, FilmParams p,
-    {int seed = 7}) {
+void applyFilmToBuffer(
+  Uint8List px,
+  int w,
+  int h,
+  int channels,
+  FilmParams p, {
+  int seed = 7,
+}) {
   final m = ColorMatrix.fromParams(p).m;
   final lut = buildToneLut(p);
   final lutMax = lut.length - 1;
   final clarity = p.clarity;
-  final grid = clarity.abs() > 0.001 ? _LumaGrid.build(px, w, h, channels) : null;
+  final grid = clarity.abs() > 0.001
+      ? _LumaGrid.build(px, w, h, channels)
+      : null;
   final grainAmt = p.grain * 0.14;
-  final grainCell =
-      math.max(1.0, p.grainSize * math.max(w, h) / 2400.0); // 해상도에 비례한 입자 크기
+  final grainCell = math.max(
+    1.0,
+    p.grainSize * math.max(w, h) / 2400.0,
+  ); // 해상도에 비례한 입자 크기
   final vig = p.vignette;
   final cx = (w - 1) / 2, cy = (h - 1) / 2;
   final invDiag = 1 / math.sqrt(cx * cx + cy * cy + 1e-9);
@@ -157,7 +202,8 @@ void applyFilmToBuffer(Uint8List px, int w, int h, int channels, FilmParams p,
         final n10 = _hashNoise(gx0 + 1, gy0, seed);
         final n01 = _hashNoise(gx0, gy0 + 1, seed);
         final n11 = _hashNoise(gx0 + 1, gy0 + 1, seed);
-        final n = (n00 * (1 - tx) + n10 * tx) * (1 - ty) +
+        final n =
+            (n00 * (1 - tx) + n10 * tx) * (1 - ty) +
             (n01 * (1 - tx) + n11 * tx) * ty;
         final l = (0.2126 * r + 0.7152 * g + 0.0722 * b).clamp(0.0, 1.0);
         final weight = 0.35 + 2.6 * l * (1 - l); // 중간톤에서 강하게
@@ -191,8 +237,14 @@ img.Image applyFilm(img.Image src, FilmParams p, {int seed = 7}) {
   if (im.format != img.Format.uint8 || im.numChannels < 3 || im.hasPalette) {
     im = im.convert(format: img.Format.uint8, numChannels: 3);
   }
-  applyFilmToBuffer(im.toUint8List(), im.width, im.height, im.numChannels, p,
-      seed: seed);
+  applyFilmToBuffer(
+    im.toUint8List(),
+    im.width,
+    im.height,
+    im.numChannels,
+    p,
+    seed: seed,
+  );
   return im;
 }
 
@@ -201,8 +253,13 @@ img.Image centerCrop(img.Image im, double cropFactor) {
   if (cropFactor <= 1.001) return im;
   final w = (im.width / cropFactor).round();
   final h = (im.height / cropFactor).round();
-  return img.copyCrop(im,
-      x: (im.width - w) ~/ 2, y: (im.height - h) ~/ 2, width: w, height: h);
+  return img.copyCrop(
+    im,
+    x: (im.width - w) ~/ 2,
+    y: (im.height - h) ~/ 2,
+    width: w,
+    height: h,
+  );
 }
 
 img.Image limitLongEdge(img.Image im, int? maxLongEdge) {
@@ -210,10 +267,12 @@ img.Image limitLongEdge(img.Image im, int? maxLongEdge) {
   final long = math.max(im.width, im.height);
   if (long <= maxLongEdge) return im;
   final s = maxLongEdge / long;
-  return img.copyResize(im,
-      width: (im.width * s).round(),
-      height: (im.height * s).round(),
-      interpolation: img.Interpolation.average);
+  return img.copyResize(
+    im,
+    width: (im.width * s).round(),
+    height: (im.height * s).round(),
+    interpolation: img.Interpolation.average,
+  );
 }
 
 /// 전체 파이프라인: 디코드 → 방향 보정 → 크롭 → 리사이즈 → 필름 룩 → JPEG.
@@ -221,18 +280,19 @@ img.Image limitLongEdge(img.Image im, int? maxLongEdge) {
 Uint8List processJpeg(Uint8List bytes, ProcessOptions o) {
   var im = img.decodeImage(bytes);
   if (im == null) throw const FormatException('이미지를 읽을 수 없어요');
+  final srcExif = img.ExifData.from(im.exif);
   if (im.exif.imageIfd.hasOrientation && im.exif.imageIfd.orientation != 1) {
     im = img.bakeOrientation(im);
   }
   im = centerCrop(im, o.cropFactor);
   im = limitLongEdge(im, o.maxLongEdge);
   im = applyFilm(im, o.params, seed: o.seed);
+  im.exif = buildExif(srcExif, o, im.width, im.height);
   return img.encodeJpg(im, quality: o.jpegQuality);
 }
 
 /// 편집기 미리보기용: 작은 RGBA 버퍼에서 바로 처리.
-Uint8List processPreviewRgba(
-    Uint8List rgba, int w, int h, FilmParams p) {
+Uint8List processPreviewRgba(Uint8List rgba, int w, int h, FilmParams p) {
   final copy = Uint8List.fromList(rgba);
   applyFilmToBuffer(copy, w, h, 4, p);
   return copy;
@@ -294,5 +354,8 @@ Future<Uint8List> processJpegInIsolate(Uint8List bytes, ProcessOptions o) =>
     Isolate.run(() => processJpeg(bytes, o));
 
 Future<Uint8List> processPreviewInIsolate(
-        Uint8List rgba, int w, int h, FilmParams p) =>
-    Isolate.run(() => processPreviewRgba(rgba, w, h, p));
+  Uint8List rgba,
+  int w,
+  int h,
+  FilmParams p,
+) => Isolate.run(() => processPreviewRgba(rgba, w, h, p));

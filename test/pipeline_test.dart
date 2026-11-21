@@ -41,7 +41,12 @@ void main() {
   test('흑백 프리셋은 R=G=B', () {
     final im = generateSampleImage(width: 40, height: 30);
     final out = applyFilm(
-        im, kBuiltInPresets.firstWhere((p) => p.id == 'mono').params.copyWith(grain: 0));
+      im,
+      kBuiltInPresets
+          .firstWhere((p) => p.id == 'mono')
+          .params
+          .copyWith(grain: 0),
+    );
     for (final p in out) {
       expect(p.r, p.g);
       expect(p.g, p.b);
@@ -49,17 +54,25 @@ void main() {
   });
 
   test('비네팅은 모서리를 어둡게, 중앙은 유지', () {
-    final out = applyFilm(solid(101, 101, 180, 180, 180),
-        const FilmParams(vignette: 1));
+    final out = applyFilm(
+      solid(101, 101, 180, 180, 180),
+      const FilmParams(vignette: 1),
+    );
     expect(out.getPixel(50, 50).r, 180);
     expect(out.getPixel(0, 0).r, lessThan(100));
   });
 
   test('그레인은 결정적(seed 고정)이며 평균 밝기를 크게 바꾸지 않는다', () {
-    final a = applyFilm(solid(80, 80, 128, 128, 128),
-        const FilmParams(grain: 1), seed: 3);
-    final b = applyFilm(solid(80, 80, 128, 128, 128),
-        const FilmParams(grain: 1), seed: 3);
+    final a = applyFilm(
+      solid(80, 80, 128, 128, 128),
+      const FilmParams(grain: 1),
+      seed: 3,
+    );
+    final b = applyFilm(
+      solid(80, 80, 128, 128, 128),
+      const FilmParams(grain: 1),
+      seed: 3,
+    );
     expect(a.toUint8List(), b.toUint8List());
     var sum = 0;
     var differs = 0;
@@ -74,17 +87,17 @@ void main() {
   test('processJpeg: 크롭 배율만큼 줄어들고 긴 변 제한 적용', () {
     final src = img.encodeJpg(generateSampleImage(width: 400, height: 300));
     final out = processJpeg(
-        src,
-        const ProcessOptions(
-            params: FilmParams(contrast: 0.2), cropFactor: 2));
+      src,
+      const ProcessOptions(params: FilmParams(contrast: 0.2), cropFactor: 2),
+    );
     final dec = img.decodeJpg(out)!;
     expect(dec.width, 200);
     expect(dec.height, 150);
 
     final out2 = processJpeg(
-        src,
-        const ProcessOptions(
-            params: FilmParams.neutral, maxLongEdge: 100));
+      src,
+      const ProcessOptions(params: FilmParams.neutral, maxLongEdge: 100),
+    );
     final dec2 = img.decodeJpg(out2)!;
     expect(dec2.width, 100);
     expect(dec2.height, 75);
@@ -98,7 +111,15 @@ void main() {
   });
 
   test('프리셋 이름에 상표명이 없다', () {
-    const banned = ['fuji', 'velvia', 'acros', 'ricoh', 'gr ', 'provia', 'astia'];
+    const banned = [
+      'fuji',
+      'velvia',
+      'acros',
+      'ricoh',
+      'gr ',
+      'provia',
+      'astia',
+    ];
     for (final p in kBuiltInPresets) {
       final t = '${p.name} ${p.description}'.toLowerCase();
       for (final b in banned) {

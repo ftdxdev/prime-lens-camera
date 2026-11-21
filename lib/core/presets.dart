@@ -15,29 +15,35 @@ class Preset {
     this.builtIn = false,
   });
 
-  Preset copyWith({String? id, String? name, String? description, FilmParams? params, bool? builtIn}) =>
-      Preset(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        description: description ?? this.description,
-        params: params ?? this.params,
-        builtIn: builtIn ?? this.builtIn,
-      );
+  Preset copyWith({
+    String? id,
+    String? name,
+    String? description,
+    FilmParams? params,
+    bool? builtIn,
+  }) => Preset(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    params: params ?? this.params,
+    builtIn: builtIn ?? this.builtIn,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'description': description,
-        'params': params.toJson(),
-      };
+    'id': id,
+    'name': name,
+    'description': description,
+    'params': params.toJson(),
+  };
 
   factory Preset.fromJson(Map<String, dynamic> j) => Preset(
-        id: j['id'] as String,
-        name: (j['name'] as String?) ?? '내 필터',
-        description: (j['description'] as String?) ?? '',
-        params: FilmParams.fromJson(
-            (j['params'] as Map?)?.cast<String, dynamic>() ?? const {}),
-      );
+    id: j['id'] as String,
+    name: (j['name'] as String?) ?? '내 필터',
+    description: (j['description'] as String?) ?? '',
+    params: FilmParams.fromJson(
+      (j['params'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+  );
 }
 
 /// 기본 제공 필름 룩. 특정 브랜드 시뮬레이션의 "느낌"을 참고한 독자적인 근사치이며 상표명을 쓰지 않는다.

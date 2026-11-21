@@ -12,7 +12,8 @@ class DeviceService {
 
   static Future<DeviceProfileTable> loadTable() async {
     return _table ??= DeviceProfileTable.parse(
-        await rootBundle.loadString('assets/device_profiles.json'));
+      await rootBundle.loadString('assets/device_profiles.json'),
+    );
   }
 
   static Future<DeviceInfo> deviceInfo() async {
@@ -33,8 +34,12 @@ class DeviceService {
 
   static Future<List<CameraChars>> cameraChars() async {
     try {
-      final list = await _ch.invokeListMethod<dynamic>('getCameraCharacteristics');
-      return (list ?? const []).map((e) => CameraChars.fromMap(e as Map)).toList();
+      final list = await _ch.invokeListMethod<dynamic>(
+        'getCameraCharacteristics',
+      );
+      return (list ?? const [])
+          .map((e) => CameraChars.fromMap(e as Map))
+          .toList();
     } catch (e) {
       debugPrint('getCameraCharacteristics failed: $e');
       return const [];
@@ -60,6 +65,15 @@ class DeviceService {
       manualWideEq: manualWideEq,
       forceManual: forceManual,
     );
+  }
+
+  /// 시스템 셔터음 (안드로이드 MediaActionSound / iOS 시스템 사운드). 실패해도 조용히 넘어간다.
+  static Future<void> playShutterSound() async {
+    try {
+      await _ch.invokeMethod<bool>('playShutterSound');
+    } catch (e) {
+      debugPrint('playShutterSound failed: $e');
+    }
   }
 
   static String _platform() {

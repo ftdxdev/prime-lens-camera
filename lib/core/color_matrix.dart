@@ -8,8 +8,8 @@ class ColorMatrix {
   final List<double> m; // length 20
 
   ColorMatrix(List<double> values)
-      : assert(values.length == 20),
-        m = List<double>.unmodifiable(values);
+    : assert(values.length == 20),
+      m = List<double>.unmodifiable(values);
 
   static final ColorMatrix identity = ColorMatrix(const [
     1, 0, 0, 0, 0, //
@@ -59,11 +59,11 @@ class ColorMatrix {
   static const _lr = 0.2126, _lg = 0.7152, _lb = 0.0722;
 
   static ColorMatrix scale(double r, double g, double b) => ColorMatrix([
-        r, 0, 0, 0, 0, //
-        0, g, 0, 0, 0, //
-        0, 0, b, 0, 0, //
-        0, 0, 0, 1, 0, //
-      ]);
+    r, 0, 0, 0, 0, //
+    0, g, 0, 0, 0, //
+    0, 0, b, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]);
 
   static ColorMatrix exposure(double ev) {
     final s = math.pow(2.0, ev).toDouble();
@@ -139,7 +139,11 @@ class ColorMatrix {
 
   /// 스플릿 톤: out = rgb + tS*(1-L) + tH*L. L이 선형이므로 정확히 행렬로 표현된다.
   static ColorMatrix splitTone(
-      double shadowHue, double shadowAmt, double hiHue, double hiAmt) {
+    double shadowHue,
+    double shadowAmt,
+    double hiHue,
+    double hiAmt,
+  ) {
     final ts = hueToOffset(shadowHue, shadowAmt * 0.12);
     final th = hueToOffset(hiHue, hiAmt * 0.12);
     final d = [th[0] - ts[0], th[1] - ts[1], th[2] - ts[2]];
@@ -175,8 +179,14 @@ class ColorMatrix {
       m = m.then(saturation(1 + p.saturation));
     }
     if (p.shadowTintAmount > 0 || p.highlightTintAmount > 0) {
-      m = m.then(splitTone(p.shadowHue, p.shadowTintAmount, p.highlightHue,
-          p.highlightTintAmount));
+      m = m.then(
+        splitTone(
+          p.shadowHue,
+          p.shadowTintAmount,
+          p.highlightHue,
+          p.highlightTintAmount,
+        ),
+      );
     }
     m = m.then(contrast(p.contrast));
     if (p.fade > 0) m = m.then(fade(p.fade));
@@ -189,12 +199,14 @@ class ColorMatrix {
     final approxBright = (p.highlights + p.shadows) * 0.04;
     var m = fromParams(p).then(contrast(approxContrast));
     if (approxBright != 0) {
-      m = m.then(ColorMatrix([
-        1, 0, 0, 0, approxBright, //
-        0, 1, 0, 0, approxBright, //
-        0, 0, 1, 0, approxBright, //
-        0, 0, 0, 1, 0, //
-      ]));
+      m = m.then(
+        ColorMatrix([
+          1, 0, 0, 0, approxBright, //
+          0, 1, 0, 0, approxBright, //
+          0, 0, 1, 0, approxBright, //
+          0, 0, 0, 1, 0, //
+        ]),
+      );
     }
     return m;
   }

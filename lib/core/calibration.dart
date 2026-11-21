@@ -16,10 +16,10 @@ enum LensKind {
   const LensKind(this.label);
 
   static LensKind parse(String? s) => switch (s) {
-        'ultraWide' => LensKind.ultraWide,
-        'tele' || 'telephoto' => LensKind.tele,
-        _ => LensKind.wide,
-      };
+    'ultraWide' => LensKind.ultraWide,
+    'tele' || 'telephoto' => LensKind.tele,
+    _ => LensKind.wide,
+  };
 }
 
 /// 렌즈 하나의 35mm 환산 정보.
@@ -45,8 +45,9 @@ class LensSpec {
   String toString() => label;
 }
 
-String _fmt(double v) =>
-    (v - v.roundToDouble()).abs() < 0.05 ? v.round().toString() : v.toStringAsFixed(1);
+String _fmt(double v) => (v - v.roundToDouble()).abs() < 0.05
+    ? v.round().toString()
+    : v.toStringAsFixed(1);
 
 // ---------------------------------------------------------------------------
 // 기기 프로필 표
@@ -76,8 +77,9 @@ class DeviceProfile {
   factory DeviceProfile.fromJson(Map<String, dynamic> j) {
     List<String> strs(String k) =>
         ((j[k] as List?) ?? const []).map((e) => e.toString()).toList();
-    List<double> nums(String k) =>
-        ((j[k] as List?) ?? const []).map((e) => (e as num).toDouble()).toList();
+    List<double> nums(String k) => ((j[k] as List?) ?? const [])
+        .map((e) => (e as num).toDouble())
+        .toList();
     return DeviceProfile(
       name: j['name'] as String,
       platform: (j['platform'] as String?) ?? 'android',
@@ -90,16 +92,17 @@ class DeviceProfile {
           (m['eq'] as num).toDouble(),
           eqMax: (m['eqMax'] as num?)?.toDouble(),
         );
-      }).toList()
-        ..sort((a, b) => a.eq.compareTo(b.eq)),
+      }).toList()..sort((a, b) => a.eq.compareTo(b.eq)),
       crops: nums('crops'),
       zoomSteps: nums('zoomSteps'),
       sources: strs('sources'),
     );
   }
 
-  LensSpec get wide =>
-      lenses.firstWhere((l) => l.kind == LensKind.wide, orElse: () => lenses.first);
+  LensSpec get wide => lenses.firstWhere(
+    (l) => l.kind == LensKind.wide,
+    orElse: () => lenses.first,
+  );
 
   /// 모델 코드 일치 여부. 정확 일치 우선, 접두어는 대소문자 무시.
   bool matches(String platform, String model) {
@@ -117,9 +120,13 @@ class DeviceProfileTable {
 
   factory DeviceProfileTable.parse(String json) {
     final j = jsonDecode(json) as Map<String, dynamic>;
-    return DeviceProfileTable(((j['devices'] as List?) ?? const [])
-        .map((e) => DeviceProfile.fromJson((e as Map).cast<String, dynamic>()))
-        .toList());
+    return DeviceProfileTable(
+      ((j['devices'] as List?) ?? const [])
+          .map(
+            (e) => DeviceProfile.fromJson((e as Map).cast<String, dynamic>()),
+          )
+          .toList(),
+    );
   }
 
   /// 정확 일치를 접두어 일치보다 먼저 찾는다 (예: 'Pixel 11 Pro' vs 'Pixel 11 Pro XL').
@@ -259,21 +266,25 @@ class CameraChars {
   }
 
   Map<String, dynamic> toDebugMap() => {
-        'id': id,
-        'facing': facing,
-        'focal': focalLengths,
-        'sensor': sensorW == null ? null : '${sensorW!.toStringAsFixed(2)}x${sensorH!.toStringAsFixed(2)}',
-        'eq': eq?.toStringAsFixed(1),
-        if (logical) 'physicals': physicals.map((p) => p.id).toList(),
-        if (zoomMin != null) 'zoom': '$zoomMin–$zoomMax',
-      };
+    'id': id,
+    'facing': facing,
+    'focal': focalLengths,
+    'sensor': sensorW == null
+        ? null
+        : '${sensorW!.toStringAsFixed(2)}x${sensorH!.toStringAsFixed(2)}',
+    'eq': eq?.toStringAsFixed(1),
+    if (logical) 'physicals': physicals.map((p) => p.id).toList(),
+    if (zoomMin != null) 'zoom': '$zoomMin–$zoomMax',
+  };
 }
 
 /// 후면 카메라들의 특성에서 렌즈 목록을 만든다.
 /// - 논리 멀티카메라의 물리 카메라가 보이면 그 각각을 렌즈로 쓴다.
 /// - 기준 광각(줌 1.0)은 첫 번째 후면 카메라(보통 논리 카메라 '0')의 환산값.
 /// - 광각 대비 0.8배 미만은 초광각, 1.5배 초과는 망원으로 분류.
-({double wideEq, List<LensSpec> lenses})? autoDetectLenses(List<CameraChars> cams) {
+({double wideEq, List<LensSpec> lenses})? autoDetectLenses(
+  List<CameraChars> cams,
+) {
   final backs = cams.where((c) => c.facing == 'back').toList();
   if (backs.isEmpty) return null;
   final primary = backs.first;
@@ -309,7 +320,11 @@ class CameraChars {
     }
   }
   if (!seen.values.any((l) => l.kind == LensKind.wide)) {
-    seen['wide:primary'] = LensSpec(LensKind.wide, wideEq, cameraId: primary.id);
+    seen['wide:primary'] = LensSpec(
+      LensKind.wide,
+      wideEq,
+      cameraId: primary.id,
+    );
   }
   final lenses = seen.values.toList()..sort((a, b) => a.eq.compareTo(b.eq));
   return (wideEq: wideEq, lenses: lenses);
@@ -332,8 +347,11 @@ class DeviceInfo {
   final String platform; // android / ios / other
   final String model; // Build.MODEL 또는 iPhone19,2
   final String manufacturer;
-  const DeviceInfo(
-      {required this.platform, required this.model, this.manufacturer = ''});
+  const DeviceInfo({
+    required this.platform,
+    required this.model,
+    this.manufacturer = '',
+  });
 
   static const unknown = DeviceInfo(platform: 'other', model: '알 수 없음');
 }
@@ -380,19 +398,24 @@ class CameraCalibration {
   }) {
     final auto = autoDetectLenses(chars);
     CameraCalibration manual() => CameraCalibration(
-          source: CalibrationSource.manual,
-          device: device,
-          wideEq: manualWideEq,
-          lenses: [
-            if (auto != null)
-              ...auto.lenses
-                  .where((l) => l.kind != LensKind.wide)
-                  .map((l) => LensSpec(l.kind, l.eq * manualWideEq / auto.wideEq,
-                      cameraId: l.cameraId)),
-            LensSpec(LensKind.wide, manualWideEq),
-          ]..sort((a, b) => a.eq.compareTo(b.eq)),
-          raw: chars,
-        );
+      source: CalibrationSource.manual,
+      device: device,
+      wideEq: manualWideEq,
+      lenses: [
+        if (auto != null)
+          ...auto.lenses
+              .where((l) => l.kind != LensKind.wide)
+              .map(
+                (l) => LensSpec(
+                  l.kind,
+                  l.eq * manualWideEq / auto.wideEq,
+                  cameraId: l.cameraId,
+                ),
+              ),
+        LensSpec(LensKind.wide, manualWideEq),
+      ]..sort((a, b) => a.eq.compareTo(b.eq)),
+      raw: chars,
+    );
     if (forceManual) return manual();
     final p = table?.match(device.platform, device.model);
     if (p != null && p.lenses.isNotEmpty) {
