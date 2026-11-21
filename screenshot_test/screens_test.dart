@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:focal_cam/core/calibration.dart';
 import 'package:focal_cam/core/image_pipeline.dart';
 import 'package:focal_cam/core/presets.dart';
 import 'package:focal_cam/data/app_state.dart';
@@ -73,16 +74,27 @@ void main() {
     t.view.devicePixelRatio = 2.625;
   }
 
+  final table = DeviceProfileTable.parse(
+      File('assets/device_profiles.json').readAsStringSync());
+  CameraCalibration cal(String platform, String model) => CameraCalibration.resolve(
+      device: DeviceInfo(platform: platform, model: model),
+      table: table,
+      manualWideEq: 26);
+
+  // (파일명, 화각, 프리셋, 기기, 최소줌, 최대줌)
   for (final c in [
-    ('main_35mm_chrome', 35, 'chrome'),
-    ('main_75mm_hardmono_crop', 75, 'hardmono'),
-    ('main_50mm_neg', 50, 'neg'),
+    ('main_35mm_chrome_s26ultra', 35, 'chrome', 'SM-S948N', 0.6, 100.0),
+    ('main_75mm_hardmono_s26ultra', 75, 'hardmono', 'SM-S948N', 0.6, 100.0),
+    ('main_75mm_neg_flip8_crop', 75, 'neg', 'SM-F776N', 0.5, 2.0),
+    ('main_24mm_positive_unknown_limited', 24, 'positive', 'UNKNOWN-1', 1.0, 8.0),
   ]) {
     testWidgets('카메라 화면 ${c.$1}', (t) async {
       phone(t);
       final s = await state({'focal': c.$2, 'selected_preset': c.$3});
+      s.setCalibration(cal('android', c.$4));
       final preview = Image.memory(sample, fit: BoxFit.cover, gaplessPlayback: true);
-      await t.pumpWidget(_wrap(CameraScreen(state: s, demoPreview: preview)));
+      await t.pumpWidget(_wrap(CameraScreen(
+          state: s, demoPreview: preview, demoMinZoom: c.$5, demoMaxZoom: c.$6)));
       await t.runAsync(() async {
         await precacheImage(MemoryImage(sample), _key.currentContext!);
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -109,6 +121,21 @@ void main() {
   testWidgets('설정', (t) async {
     phone(t);
     final s = await state({});
+    s.setCalibration(CameraCalibration.resolve(
+      device: const DeviceInfo(platform: 'android', model: 'SM-S948N'),
+      table: table,
+      manualWideEq: 26,
+      chars: [
+        CameraChars.fromMap({
+          'id': '0', 'facing': 'back', 'focalLengths': [6.3], 'sensorW': 9.8,
+          'sensorH': 7.35, 'logical': true, 'zoomMin': 0.6, 'zoomMax': 100.0,
+          'physicals': [
+            {'id': '2', 'focalLengths': [6.3], 'sensorW': 9.8, 'sensorH': 7.35},
+            {'id': '3', 'focalLengths': [2.2], 'sensorW': 5.6, 'sensorH': 4.2},
+          ],
+        }),
+      ],
+    ));
     await t.pumpWidget(_wrap(SettingsScreen(state: s)));
     await t.pump();
     await _shot(t, 'settings');

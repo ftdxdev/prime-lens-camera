@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/calibration.dart';
 import '../core/focal.dart';
+import 'device_service.dart';
 import '../core/presets.dart';
 
 /// 저장 해상도 옵션 (긴 변 기준 픽셀, null = 원본).
@@ -20,6 +22,7 @@ class AppState extends ChangeNotifier {
   static const _kQuality = 'jpeg_quality';
   static const _kGrid = 'show_grid';
   static const _kRecent = 'recent_photos';
+  static const _kManual = 'manual_override';
 
   final SharedPreferences _prefs;
   AppState(this._prefs) {
@@ -34,6 +37,39 @@ class AppState extends ChangeNotifier {
   int jpegQuality = 92;
   bool showGrid = true;
   List<String> recent = [];
+
+  /// 수동 보정 강제 (기기 표/자동 감지 무시하고 [baseFocal] 사용).
+  bool manualOverride = false;
+
+  /// 기기별 렌즈 보정 결과 (앱 시작 후 비동기로 채워짐).
+  CameraCalibration? calibration;
+
+  /// 줌 1.0 의 35mm 환산: 보정 결과 우선, 없으면 수동 값.
+  double get wideEq => calibration?.wideEq ?? baseFocal;
+
+  List<LensSpec> get lenses => calibration?.lenses ?? const [];
+
+  void setCalibration(CameraCalibration c) {
+    calibration = c;
+    notifyListeners();
+  }
+
+  bool _calibrationStarted = false;
+
+  /// 기기 표 → 자동 감지 → 수동 순으로 보정값을 (다시) 계산.
+  Future<void> recalibrate() async {
+    _calibrationStarted = true;
+    final c = await DeviceService.calibrate(
+        manualWideEq: baseFocal, forceManual: manualOverride);
+    setCalibration(c);
+  }
+
+  Future<void> setManualOverride(bool v) async {
+    manualOverride = v;
+    notifyListeners();
+    await _prefs.setBool(_kManual, v);
+    if (_calibrationStarted) await recalibrate();
+  }
 
   List<Preset> get allPresets => [...kBuiltInPresets, ...customPresets];
 
@@ -59,6 +95,7 @@ class AppState extends ChangeNotifier {
     maxLongEdge = res == 0 ? null : res;
     jpegQuality = _prefs.getInt(_kQuality) ?? 92;
     showGrid = _prefs.getBool(_kGrid) ?? true;
+    manualOverride = _prefs.getBool(_kManual) ?? false;
     recent = (_prefs.getStringList(_kRecent) ?? [])
         .where((p) => File(p).existsSync())
         .toList();
@@ -112,6 +149,10 @@ class AppState extends ChangeNotifier {
     baseFocal = v;
     notifyListeners();
     await _prefs.setDouble(_kBase, v);
+    if (_calibrationStarted && (manualOverride ||
+        calibration?.source == CalibrationSource.manual)) {
+      await recalibrate();
+    }
   }
 
   Future<void> setMaxLongEdge(int? v) async {

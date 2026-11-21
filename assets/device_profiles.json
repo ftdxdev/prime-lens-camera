@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "updated": "2026-11-22",
+  "notes": "35mm 환산 초점거리(mm). 대각 화각(FOV)만 공개된 경우 eq = 43.27 / (2*tan(FOV/2)) 로 환산. crops 는 실제 렌즈가 아닌 '광학 품질' 크롭 단계. zoomSteps 는 기본 카메라 앱 배율 버튼.",
+  "devices": [
+    {
+      "name": "Galaxy S26 Ultra", "platform": "android",
+      "prefixes": ["SM-S948"], "models": [],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 23.6, "fov": 85},
+        {"type": "tele", "eq": 67, "fov": 36, "optical": 3},
+        {"type": "tele", "eq": 111, "fov": 22, "optical": 5}
+      ],
+      "crops": [47, 222], "zoomSteps": [0.6, 1, 2, 3, 5, 10],
+      "sources": ["https://www.samsungphotographyacademy.com/blog/focal-length-explained", "https://phototrend.fr/en/2026/07/samsung-galaxy-s26-ultra-review/", "https://biggo.sg/gp/sg_Samsung_Galaxy_S26_Ultra"]
+    },
+    {
+      "name": "Galaxy S26+", "platform": "android",
+      "prefixes": ["SM-S947"], "models": ["SCG38", "SC-52G"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24, "fov": 85},
+        {"type": "tele", "eq": 67, "fov": 36, "optical": 3}
+      ],
+      "crops": [47], "zoomSteps": [0.6, 1, 2, 3],
+      "sources": ["https://www.samsungphotographyacademy.com/blog/samsung-galaxy-s26-camera", "https://khwang9883.github.io/MobileModels/brands/samsung_global_en.html"]
+    },
+    {
+      "name": "Galaxy S26", "platform": "android",
+      "prefixes": ["SM-S942"], "models": ["SCG36", "SC-51G"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24, "fov": 85},
+        {"type": "tele", "eq": 67, "fov": 36, "optical": 3}
+      ],
+      "crops": [47], "zoomSteps": [0.6, 1, 2, 3],
+      "sources": ["https://www.samsungphotographyacademy.com/blog/samsung-galaxy-s26-camera", "https://khwang9883.github.io/MobileModels/brands/samsung_global_en.html"]
+    },
+    {
+      "name": "Galaxy Z Fold8 Ultra", "platform": "android",
+      "prefixes": ["SM-F976"], "models": [],
+      "lenses": [
+        {"type": "ultraWide", "eq": 12.5, "fov": 120},
+        {"type": "wide", "eq": 23.6, "fov": 85},
+        {"type": "tele", "eq": 67, "fov": 36, "optical": 3}
+      ],
+      "crops": [47], "zoomSteps": [0.6, 1, 2, 3],
+      "sources": ["https://www.devicespecifications.com/en/comparison/0ba92796d3", "https://www.samsung.com/us/support/answer/ANS10013171/"]
+    },
+    {
+      "name": "Galaxy Z Fold8", "platform": "android",
+      "prefixes": ["SM-F971"], "models": [],
+      "lenses": [
+        {"type": "ultraWide", "eq": 12.5, "fov": 120},
+        {"type": "wide", "eq": 23, "fov": 85}
+      ],
+      "crops": [46], "zoomSteps": [0.6, 1, 2],
+      "sources": ["https://www.devicespecifications.com/en/comparison/0ba92796d3", "https://www.samsung.com/us/support/answer/ANS10013171/"]
+    },
+    {
+      "name": "Galaxy Z Flip8", "platform": "android",
+      "prefixes": ["SM-F776"], "models": [],
+      "lenses": [
+        {"type": "ultraWide", "eq": 12, "fov": 123},
+        {"type": "wide", "eq": 23, "fov": 85}
+      ],
+      "crops": [46], "zoomSteps": [0.5, 1, 2],
+      "sources": ["https://www.devicespecifications.com/en/comparison/0ba92796d3", "https://romsignal.com/en/samsung/device/SM-F776"]
+    },
+    {
+      "name": "Pixel 11 Pro XL", "platform": "android",
+      "prefixes": [], "models": ["Pixel 11 Pro XL"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 12, "fov": 123},
+        {"type": "wide", "eq": 25, "fov": 82},
+        {"type": "tele", "eq": 106, "fov": 23, "optical": 5}
+      ],
+      "crops": [50, 212], "zoomSteps": [0.5, 1, 2, 5, 10],
+      "sources": ["https://store.google.com/product/pixel_11_pro_specs?hl=en-US", "https://deviceguides.vodafone.co.uk/google/pixel-11-pro-android-17/specifications"]
+    },
+    {
+      "name": "Pixel 11 Pro", "platform": "android",
+      "prefixes": [], "models": ["Pixel 11 Pro"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 12, "fov": 123},
+        {"type": "wide", "eq": 25, "fov": 82},
+        {"type": "tele", "eq": 106, "fov": 23, "optical": 5}
+      ],
+      "crops": [50, 212], "zoomSteps": [0.5, 1, 2, 5, 10],
+      "sources": ["https://store.google.com/product/pixel_11_pro_specs?hl=en-US", "https://deviceguides.vodafone.co.uk/google/pixel-11-pro-android-17/specifications"]
+    },
+    {
+      "name": "Pixel 11", "platform": "android",
+      "prefixes": [], "models": ["Pixel 11"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 12.5, "fov": 120},
+        {"type": "wide", "eq": 23.6, "fov": 85},
+        {"type": "tele", "eq": 106, "fov": 23, "optical": 5}
+      ],
+      "crops": [47, 212], "zoomSteps": [0.6, 1, 2, 5, 10],
+      "sources": ["https://cdn.uc.assets.prezly.com/906cba31-08d2-40ba-8641-39622c200cfc/-/inline/no/Pixel%2011%2C%20Pixel%2011%20Pro%2C%20Pixel%2011%20Pro%20XL%20Spec%20Sheet%20%5BU.S.%5D.pdf"]
+    },
+    {
+      "name": "Xiaomi 17 Ultra", "platform": "android",
+      "prefixes": [], "models": ["25128PNA1G", "2512BPNDAG"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 14, "fov": 115},
+        {"type": "wide", "eq": 23},
+        {"type": "tele", "eq": 75, "eqMax": 100, "optical": 3.3}
+      ],
+      "crops": [46], "zoomSteps": [0.6, 1, 2, 3.3, 4.3],
+      "sources": ["https://www.mi.com/global/product/xiaomi-17-ultra/", "https://hot.tech/phones/xiaomi-17-ultra"]
+    },
+    {
+      "name": "iPhone 18 Pro", "platform": "ios",
+      "prefixes": [], "models": ["iPhone19,2"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24},
+        {"type": "tele", "eq": 100, "optical": 4}
+      ],
+      "crops": [48, 200], "zoomSteps": [0.5, 1, 2, 4, 8],
+      "sources": ["https://support.apple.com/en-us/148590", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone 18 Pro Max", "platform": "ios",
+      "prefixes": [], "models": ["iPhone19,3", "iPhone19,7"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24},
+        {"type": "tele", "eq": 100, "optical": 4}
+      ],
+      "crops": [48, 200], "zoomSteps": [0.5, 1, 2, 4, 8],
+      "sources": ["https://support.apple.com/en-us/148591", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone Duo", "platform": "ios",
+      "prefixes": [], "models": ["iPhone19,4"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 26}
+      ],
+      "crops": [52], "zoomSteps": [0.5, 1, 2],
+      "sources": ["https://support.apple.com/en-gb/148588", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone 17 Pro", "platform": "ios",
+      "prefixes": [], "models": ["iPhone18,1"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24},
+        {"type": "tele", "eq": 100, "optical": 4}
+      ],
+      "crops": [48, 200], "zoomSteps": [0.5, 1, 2, 4, 8],
+      "sources": ["https://www.devicespecifications.com/en/comparison/a17f279a6d", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone 17 Pro Max", "platform": "ios",
+      "prefixes": [], "models": ["iPhone18,2"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24},
+        {"type": "tele", "eq": 100, "optical": 4}
+      ],
+      "crops": [48, 200], "zoomSteps": [0.5, 1, 2, 4, 8],
+      "sources": ["https://www.vaultforyou.app/blog/iphone-telephoto", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone Air", "platform": "ios",
+      "prefixes": [], "models": ["iPhone18,4"],
+      "lenses": [
+        {"type": "wide", "eq": 26}
+      ],
+      "crops": [52], "zoomSteps": [1, 2],
+      "sources": ["https://support.apple.com/en-us/108044", "https://everymac.com/systems/apple/iphone/all-current-iphone-models.html"]
+    },
+    {
+      "name": "iPhone 17", "platform": "ios",
+      "prefixes": [], "models": ["iPhone18,3"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 26}
+      ],
+      "crops": [52], "zoomSteps": [0.5, 1, 2],
+      "sources": ["https://www.apple.com/iphone-17/specs/", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone 17e", "platform": "ios",
+      "prefixes": [], "models": ["iPhone18,5"],
+      "lenses": [
+        {"type": "wide", "eq": 26}
+      ],
+      "crops": [52], "zoomSteps": [1, 2],
+      "sources": ["https://www.macworld.com/article/670458/iphone-buying-guide.html", "https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html"]
+    },
+    {
+      "name": "iPhone 16 Pro", "platform": "ios",
+      "prefixes": [], "models": ["iPhone17,1"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 24},
+        {"type": "tele", "eq": 120, "fov": 20, "optical": 5}
+      ],
+      "crops": [48], "zoomSteps": [0.5, 1, 2, 5],
+      "sources": ["https://support.apple.com/en-us/121031", "https://github.com/pluwen/apple-device-model-list/blob/main/README.md"]
+    },
+    {
+      "name": "iPhone 16", "platform": "ios",
+      "prefixes": [], "models": ["iPhone17,3"],
+      "lenses": [
+        {"type": "ultraWide", "eq": 13, "fov": 120},
+        {"type": "wide", "eq": 26}
+      ],
+      "crops": [52], "zoomSteps": [0.5, 1, 2],
+      "sources": ["https://www.macworld.com/article/670458/iphone-buying-guide.html", "https://github.com/pluwen/apple-device-model-list/blob/main/README.md"]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# 포칼캠 (FocalCam) — MVP
+# 포칼캠 (FocalCam) — v0.2.0
 
 화각(24·28·35·50·75mm)을 골라 찍고, 필름 느낌 필터를 직접 만들어 쓰는 안드로이드 카메라 앱입니다. Flutter로 만들었습니다.
 
@@ -10,7 +10,8 @@
 
 ### 1. 화각 선택
 - 셔터 위의 버튼(24 / 28 / 35 / 50 / 75)으로 35mm 환산 화각을 고릅니다.
-- 계산식은 `줌 배율 = 목표 화각 ÷ 기본 렌즈 환산 화각`입니다. 기본 렌즈 환산 화각은 기본값 26mm이고 **설정에서 20~30mm 사이로 바꿀 수 있습니다** (폰마다 다름).
+- 계산식은 `줌 배율 = 목표 화각 ÷ 렌즈 환산 화각`입니다. 렌즈 환산 화각은 **기기별 보정**으로 정합니다 (아래 "기기별 화각 보정").
+- 각 화각마다 **그 화각 이하에서 가장 긴 렌즈**를 고르고, 나머지는 줌(디지털 배율)으로 맞춥니다. 화면 배지에 실제로 나오는 mm, 쓰이는 렌즈, 디지털 배율이 표시됩니다 (예: `75mm · 망원 · 1.1× · 크롬`, `24→26mm · 광각 (최대 광각)`).
 - 안드로이드(CameraX)는 여러 렌즈를 하나의 논리 카메라로 묶어서, 줌 배율에 따라 초광각·망원 렌즈로 자동 전환합니다. 그래서
   - **24/28mm**: 폰의 최소 줌이 1배 미만(초광각 지원)이면 실제로 넓어집니다. 지원하지 않으면 기본 화각까지만 넓어지고, 화면 배지에 `최대 26mm`처럼 표시됩니다.
   - **35/50/75mm**: 줌으로 맞춥니다. 최대 줌을 넘으면 그 배율까지만 줌하고, **저장할 때 중앙을 잘라서** 목표 화각을 맞춥니다. 이때 프리뷰에 노란 프레임 라인으로 실제 저장 영역이 표시됩니다.
@@ -43,6 +44,62 @@
 - 결과는 앱 폴더와 **갤러리의 '포칼캠' 앨범**에 저장되고, 왼쪽 아래 썸네일로 최근 사진(최대 30장)을 볼 수 있습니다.
 - 기타: 탭 초점/노출, 플래시(끔/자동/켬), 3분할 그리드, 전·후면 전환, 저장 해상도(원본/4096/2048), JPEG 품질.
 
+## 기기별 화각 보정 (v0.2.0)
+
+### 우선순위
+1. **수동 강제**: 설정에서 "수동 보정 사용"을 켜면 슬라이더 값(20–30mm)을 1배 화각으로 씁니다.
+2. **기기 표**: `assets/device_profiles.json`에 있는 20개 기종이면 표 값을 씁니다.
+3. **자동 감지**: 표에 없으면 네이티브에서 렌즈 정보를 읽어 계산합니다.
+4. **수동 기본값**: 둘 다 안 되면 설정의 기본값(26mm)을 씁니다.
+
+설정 화면의 "기기 렌즈 정보"에서 감지된 기종, 보정 출처, 렌즈별 환산값, 화각별로 쓰일 렌즈와 디지털 배율, 자동 감지 원본값(초점거리·센서 크기)을 볼 수 있습니다.
+
+### 자동 감지 방식
+- **안드로이드** (`android/app/src/main/kotlin/com/aac/focalcam/MainActivity.kt`, 채널 `com.aac.focalcam/device`)
+  - `Build.MODEL` 모델 코드, Camera2 `LENS_INFO_AVAILABLE_FOCAL_LENGTHS`, `SENSOR_INFO_PHYSICAL_SIZE`, `SENSOR_INFO_PIXEL_ARRAY_SIZE`, `SENSOR_INFO_ACTIVE_ARRAY_SIZE`, `CONTROL_ZOOM_RATIO_RANGE`를 읽습니다.
+  - 논리 멀티카메라(`LOGICAL_MULTI_CAMERA`)면 `physicalCameraIds`의 물리 카메라도 각각 읽습니다 (제조사가 공개한 경우만).
+  - 환산식: `환산 = 초점거리 × 43.27 ÷ 유효 센서 대각선`, 여기서 유효 센서 = 물리 크기 × (active array ÷ pixel array). 광각 대비 0.8배 미만은 초광각, 1.5배 초과는 망원으로 분류합니다.
+- **iOS** (`ios/Runner/AppDelegate.swift`, 같은 채널)
+  - `utsname`으로 기기 식별자(`iPhone19,2` 등), `AVCaptureDevice.DiscoverySession`으로 초광각·광각·망원을 찾고 4:3 포맷의 `videoFieldOfView`(가로 화각)를 넘깁니다. 환산식: `36 ÷ (2·tan(가로화각/2))`.
+  - ⚠️ **iOS 코드는 이 리눅스 박스에서 빌드·검증하지 못했습니다** (Xcode 필요). Dart 계산 부분만 테스트했습니다.
+- 계산은 모두 Dart(`lib/core/calibration.dart`)에서 하므로 단위 테스트로 검증합니다.
+
+### 카메라 전환
+- 안드로이드: 첫 후면 카메라(보통 논리 카메라)를 열고 줌 배율만 바꿉니다. 렌즈 전환은 OS가 줌 배율에 따라 자동으로 합니다. 표시되는 "사용 렌즈"는 기종 표 기준 예상치입니다. 기본 카메라로 목표만큼 넓게 못 가면, 따로 열 수 있는 후면 카메라 중 맞는 것으로 전환합니다.
+- iOS: 플러그인이 렌즈별 카메라를 따로 주므로, 목표 이하에서 가장 긴 렌즈의 카메라를 열고 줌을 맞춥니다 (예: iPhone 17에서 24mm → 초광각 13mm 카메라를 1.85배).
+
+### 기기 표 (2026-11-22 기준, 35mm 환산 mm)
+`*`는 접두어 일치(예: `SM-S948*` = SM-S948N/B/U/U1/0…). 화각(FOV)만 공개된 렌즈는 `43.27 ÷ (2·tan(FOV/2))`로 환산했습니다. "크롭 단계"는 실제 렌즈가 아니라 제조사가 광학 품질이라고 부르는 센서 크롭입니다.
+
+| 기종 | OS | 모델 코드 / 식별자 | 초광각 | 광각(1x) | 망원 | 크롭 단계 | 배율 버튼 | 출처 |
+|---|---|---|---|---|---|---|---|---|
+| Galaxy S26 Ultra | Android | `SM-S948*` | 13 | 23.6 | 67 / 111 | 47, 222 | 0.6x · 1x · 2x · 3x · 5x · 10x | [1](https://www.samsungphotographyacademy.com/blog/focal-length-explained) [2](https://phototrend.fr/en/2026/07/samsung-galaxy-s26-ultra-review/) [3](https://biggo.sg/gp/sg_Samsung_Galaxy_S26_Ultra) |
+| Galaxy S26+ | Android | `SM-S947*, SCG38, SC-52G` | 13 | 24 | 67 | 47 | 0.6x · 1x · 2x · 3x | [1](https://www.samsungphotographyacademy.com/blog/samsung-galaxy-s26-camera) [2](https://khwang9883.github.io/MobileModels/brands/samsung_global_en.html) |
+| Galaxy S26 | Android | `SM-S942*, SCG36, SC-51G` | 13 | 24 | 67 | 47 | 0.6x · 1x · 2x · 3x | [1](https://www.samsungphotographyacademy.com/blog/samsung-galaxy-s26-camera) [2](https://khwang9883.github.io/MobileModels/brands/samsung_global_en.html) |
+| Galaxy Z Fold8 Ultra | Android | `SM-F976*` | 12.5 | 23.6 | 67 | 47 | 0.6x · 1x · 2x · 3x | [1](https://www.devicespecifications.com/en/comparison/0ba92796d3) [2](https://www.samsung.com/us/support/answer/ANS10013171/) |
+| Galaxy Z Fold8 | Android | `SM-F971*` | 12.5 | 23 | - | 46 | 0.6x · 1x · 2x | [1](https://www.devicespecifications.com/en/comparison/0ba92796d3) [2](https://www.samsung.com/us/support/answer/ANS10013171/) |
+| Galaxy Z Flip8 | Android | `SM-F776*` | 12 | 23 | - | 46 | 0.5x · 1x · 2x | [1](https://www.devicespecifications.com/en/comparison/0ba92796d3) [2](https://romsignal.com/en/samsung/device/SM-F776) |
+| Pixel 11 Pro XL | Android | `Pixel 11 Pro XL` | 12 | 25 | 106 | 50, 212 | 0.5x · 1x · 2x · 5x · 10x | [1](https://store.google.com/product/pixel_11_pro_specs?hl=en-US) [2](https://deviceguides.vodafone.co.uk/google/pixel-11-pro-android-17/specifications) |
+| Pixel 11 Pro | Android | `Pixel 11 Pro` | 12 | 25 | 106 | 50, 212 | 0.5x · 1x · 2x · 5x · 10x | [1](https://store.google.com/product/pixel_11_pro_specs?hl=en-US) [2](https://deviceguides.vodafone.co.uk/google/pixel-11-pro-android-17/specifications) |
+| Pixel 11 | Android | `Pixel 11` | 12.5 | 23.6 | 106 | 47, 212 | 0.6x · 1x · 2x · 5x · 10x | [1](https://cdn.uc.assets.prezly.com/906cba31-08d2-40ba-8641-39622c200cfc/-/inline/no/Pixel%2011%2C%20Pixel%2011%20Pro%2C%20Pixel%2011%20Pro%20XL%20Spec%20Sheet%20%5BU.S.%5D.pdf) |
+| Xiaomi 17 Ultra | Android | `25128PNA1G, 2512BPNDAG` | 14 | 23 | 75–100 | 46 | 0.6x · 1x · 2x · 3.3x · 4.3x | [1](https://www.mi.com/global/product/xiaomi-17-ultra/) [2](https://hot.tech/phones/xiaomi-17-ultra) |
+| iPhone 18 Pro | iOS | `iPhone19,2` | 13 | 24 | 100 | 48, 200 | 0.5x · 1x · 2x · 4x · 8x | [1](https://support.apple.com/en-us/148590) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone 18 Pro Max | iOS | `iPhone19,3, iPhone19,7` | 13 | 24 | 100 | 48, 200 | 0.5x · 1x · 2x · 4x · 8x | [1](https://support.apple.com/en-us/148591) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone Duo | iOS | `iPhone19,4` | 13 | 26 | - | 52 | 0.5x · 1x · 2x | [1](https://support.apple.com/en-gb/148588) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone 17 Pro | iOS | `iPhone18,1` | 13 | 24 | 100 | 48, 200 | 0.5x · 1x · 2x · 4x · 8x | [1](https://www.devicespecifications.com/en/comparison/a17f279a6d) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone 17 Pro Max | iOS | `iPhone18,2` | 13 | 24 | 100 | 48, 200 | 0.5x · 1x · 2x · 4x · 8x | [1](https://www.vaultforyou.app/blog/iphone-telephoto) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone Air | iOS | `iPhone18,4` | - | 26 | - | 52 | 1x · 2x | [1](https://support.apple.com/en-us/108044) [2](https://everymac.com/systems/apple/iphone/all-current-iphone-models.html) |
+| iPhone 17 | iOS | `iPhone18,3` | 13 | 26 | - | 52 | 0.5x · 1x · 2x | [1](https://www.apple.com/iphone-17/specs/) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone 17e | iOS | `iPhone18,5` | - | 26 | - | 52 | 1x · 2x | [1](https://www.macworld.com/article/670458/iphone-buying-guide.html) [2](https://everymac.com/devices/by-identifier/all-iphone-model-identifiers.html) |
+| iPhone 16 Pro | iOS | `iPhone17,1` | 13 | 24 | 120 | 48 | 0.5x · 1x · 2x · 5x | [1](https://support.apple.com/en-us/121031) [2](https://github.com/pluwen/apple-device-model-list/blob/main/README.md) |
+| iPhone 16 | iOS | `iPhone17,3` | 13 | 26 | - | 52 | 0.5x · 1x · 2x | [1](https://www.macworld.com/article/670458/iphone-buying-guide.html) [2](https://github.com/pluwen/apple-device-model-list/blob/main/README.md) |
+
+참고 사항
+- 갤럭시는 EXIF에 "배율×23mm"를 기록해서 3x=69mm, 5x=115mm로 보이지만, 실제 화각 기준으로는 67mm, 111mm입니다 (표는 실제 화각 기준).
+- Xiaomi 17 Ultra 망원은 75–100mm 연속 광학 줌이라 범위로 넣었습니다. 모델 코드는 글로벌판 기준이고, 중국판 코드는 확인하지 못했습니다.
+- 픽셀은 `Build.MODEL`이 "Pixel 11 Pro"처럼 이름 그대로라고 보고 정확 일치로 넣었습니다 (실기기 확인 필요).
+- iPhone 16, 16 Pro는 현재 판매 중이거나 사용자가 많아서 넣었습니다. 16e, Galaxy S25 등은 표에 없고 자동 감지로 처리됩니다.
+
 ## 구조
 
 ```
@@ -52,16 +109,21 @@ lib/
     film_params.dart           필터 파라미터 모델 (JSON 직렬화)
     color_matrix.dart          4x5 색 행렬 합성 (프리뷰·현상 공통)
     image_pipeline.dart        전체 해상도 현상 파이프라인 (순수 Dart, 아이솔레이트용)
-    focal.dart                 화각 → 줌/크롭 계산, 렌즈 선택
+    focal.dart                 화각 → 줌/크롭 계산, 카메라·렌즈 선택, 배지 문구
+    calibration.dart           기기 표 매칭, 35mm 환산 계산, 자동 감지, 보정 우선순위
     presets.dart               기본 필터 9종
-  data/app_state.dart          프리셋·설정·최근 사진 상태 + 저장
+  data/app_state.dart          프리셋·설정·최근 사진·보정 상태 + 저장
+  data/device_service.dart     네이티브 채널(기기 모델·카메라 특성) + 기기 표 로딩
+assets/device_profiles.json    20개 기종 렌즈 표 (출처 포함)
+android/.../MainActivity.kt    Camera2 렌즈 특성 읽기 (Kotlin)
+ios/Runner/AppDelegate.swift   AVFoundation 렌즈 화각 읽기 (Swift, 미빌드)
   ui/
     camera_screen.dart         카메라 메인 화면
     editor_screen.dart         필터 편집기
     settings_screen.dart       설정
     gallery_screen.dart        최근 사진 보기
     widgets/film_overlay.dart  라이브 필터, 그레인/비네팅, 프레임 라인
-test/                          색 행렬·화각 계산·파이프라인·저장 단위 테스트
+test/                          색 행렬·화각 계산·기기 표·환산·파이프라인·저장 단위 테스트
 ```
 
 ## 빌드
@@ -78,8 +140,8 @@ dart run tool/contact_sheet.dart             # 필터 비교표 → screenshots/
 ```
 
 완성본은 `dist/`에 있습니다.
-- `dist/focalcam-0.1.0-arm64.apk` (약 20MB): 요즘 안드로이드 폰은 대부분 이것
-- `dist/focalcam-0.1.0-universal.apk` (약 57MB): 어떤 폰이든 설치되는 범용
+- `dist/focalcam-0.2.0-arm64.apk` (약 20MB): 요즘 안드로이드 폰은 대부분 이것
+- `dist/focalcam-0.2.0-universal.apk` (약 57MB): 어떤 폰이든 설치되는 범용
 
 릴리스 APK는 지금 **디버그 키로 서명**되어 있습니다. 폰에 직접 설치하는 건 되지만, 스토어에 올리려면 정식 서명 키가 필요합니다.
 
@@ -93,7 +155,9 @@ dart run tool/contact_sheet.dart             # 필터 비교표 → screenshots/
 - **라이브 프리뷰는 근사치**입니다. 하이라이트/섀도/클래리티는 프리뷰에서 대비·밝기로 대충 흉내만 내고, 정확한 결과는 편집기 미리보기와 저장본에서 보입니다.
 - **24/28mm**는 폰이 초광각 줌을 지원해야만 됩니다. 디지털로 더 넓게 만들 수는 없습니다.
 - 75mm처럼 최대 줌을 넘는 화각은 크롭이라 화질이 떨어집니다.
-- 기본 렌즈 환산 화각은 자동으로 알아내지 않고 설정값(기본 26mm)을 씁니다.
+- 기기 표의 값은 공개 스펙 기준이라 실제 화각과 1~2mm 다를 수 있습니다. 안드로이드는 OS가 렌즈 전환 시점을 정하므로, 표시된 "사용 렌즈"와 실제 렌즈가 다를 수 있습니다 (예: 망원 전환이 3.0배가 아닌 2.8배에서 일어남).
+- 자동 감지는 제조사가 Camera2에 물리 카메라를 공개하지 않으면 기본 카메라 하나만 보입니다.
+- iOS 빌드는 아직 못 했습니다 (맥 + Xcode 필요).
 - 원본 해상도 현상은 순수 Dart라 고해상도 폰에서 한 장에 수 초 걸릴 수 있습니다 (촬영은 계속 가능, 배지에 '현상 중' 표시).
 - 전면 카메라는 좌우 반전 처리를 하지 않습니다.
 - **실기기·에뮬레이터 테스트를 아직 못 했습니다.** 단위 테스트, 정적 분석, 화면 렌더링까지만 확인했고 실제 카메라 동작(권한, 줌, 촬영, 갤러리 저장)은 폰에서 확인이 필요합니다.

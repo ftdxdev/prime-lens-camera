@@ -5,6 +5,7 @@ import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/calibration.dart';
 import '../core/focal.dart';
 import '../core/image_pipeline.dart';
 import '../core/presets.dart';
@@ -19,9 +20,14 @@ class CameraScreen extends StatefulWidget {
 
   /// 스크린샷/데모용: 지정하면 실제 카메라 대신 이 위젯을 프리뷰로 쓴다.
   final Widget? demoPreview;
+  final double demoMinZoom;
   final double demoMaxZoom;
   const CameraScreen(
-      {super.key, required this.state, this.demoPreview, this.demoMaxZoom = 2});
+      {super.key,
+      required this.state,
+      this.demoPreview,
+      this.demoMinZoom = 1,
+      this.demoMaxZoom = 2});
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -39,6 +45,7 @@ class _CameraScreenState extends State<CameraScreen>
   bool _busy = false;
   int _processing = 0;
   double _minZoom = 1, _maxZoom = 1;
+  final Map<String, (double, double)> _zoomRanges = {};
   ZoomPlan? _plan;
   FlashMode _flash = FlashMode.off;
   Offset? _focusPoint;
@@ -48,14 +55,11 @@ class _CameraScreenState extends State<CameraScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     s.addListener(_onState);
+    _lastCalib = s.calibration;
     if (widget.demoPreview != null) {
-      _lastBase = s.baseFocal;
+      _minZoom = widget.demoMinZoom;
       _maxZoom = widget.demoMaxZoom;
-      _plan = FocalMapper.plan(
-          targetEq: s.focal.toDouble(),
-          baseEq: s.baseFocal,
-          minZoom: 1,
-          maxZoom: _maxZoom);
+      _plan = _demoPlan();
     } else {
       _init();
     }
@@ -69,10 +73,10 @@ class _CameraScreenState extends State<CameraScreen>
     super.dispose();
   }
 
-  double _lastBase = 0;
+  Object? _lastCalib;
   void _onState() {
-    if (s.baseFocal != _lastBase) {
-      _lastBase = s.baseFocal;
+    if (!identical(s.calibration, _lastCalib)) {
+      _lastCalib = s.calibration;
       _applyFocal();
     }
     if (mounted) setState(() {});
@@ -93,7 +97,6 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   Future<void> _init() async {
-    _lastBase = s.baseFocal;
     try {
       _cameras = await availableCameras();
     } on CameraException catch (e) {
@@ -104,52 +107,136 @@ class _CameraScreenState extends State<CameraScreen>
       setState(() => _error = '사용 가능한 카메라가 없어요');
       return;
     }
-    await _open(_pickCamera());
-  }
-
-  /// 후면 렌즈 정보. 플러그인이 렌즈 종류를 알려주면 물리 렌즈 전환에 쓰고,
-  /// 모르면(안드로이드 CameraX 대부분) 후면 기본 카메라 하나 + 줌으로 처리한다.
-  List<(CameraDescription, LensInfo)> _backLenses() {
-    final backs = _cameras
-        .where((c) => c.lensDirection == CameraLensDirection.back)
-        .toList();
-    if (backs.isEmpty) return [];
-    final known = backs.where((c) => c.lensType != CameraLensType.unknown);
-    if (backs.length < 2 || known.isEmpty) {
-      return [(backs.first, LensInfo(id: backs.first.name, eqFocal: s.baseFocal))];
+    // 보정(기기 표/자동 감지)을 먼저 끝내고, 기본 후면 카메라를 열어 줌 범위를 알아낸다.
+    try {
+      await s.recalibrate();
+    } catch (e) {
+      debugPrint('calibration failed: $e');
     }
-    return [
-      for (final c in known)
-        (
-          c,
-          LensInfo(
-            id: c.name,
-            eqFocal: switch (c.lensType) {
-              CameraLensType.ultraWide => s.baseFocal * 0.5,
-              CameraLensType.telephoto => s.baseFocal * 3,
-              _ => s.baseFocal,
-            },
-          )
-        ),
-    ];
+    _lastCalib = s.calibration;
+    final backs = _backCams();
+    await _open(backs.isNotEmpty ? backs.first : _cameras.first);
   }
 
-  (CameraDescription, double) _lensFor(int focal) {
+  List<CameraDescription> _backCams() => _cameras
+      .where((c) => c.lensDirection == CameraLensDirection.back)
+      .toList();
+
+  /// 열 수 있는 후면 카메라들의 렌즈 정보 (35mm 환산 + 줌 범위).
+  List<(CameraDescription, LensInfo)> _backLenses() {
+    final backs = _backCams();
+    if (backs.isEmpty) return [];
+    final cal = s.calibration;
+    final known = backs.where((c) => c.lensType != CameraLensType.unknown).toList();
+
+    (double, double) range(String id, double defMin, double defMax) {
+      final r = _zoomRanges[id];
+      if (r != null) return r;
+      final raw = cal?.raw.where((c) => c.id == id).firstOrNull;
+      return (raw?.zoomMin ?? defMin, raw?.zoomMax ?? defMax);
+    }
+
+    // iOS 등: 플러그인이 렌즈 종류를 알려준다 → 물리 렌즈별 카메라.
+    if (backs.length > 1 && known.isNotEmpty) {
+      final teles = s.lenses.where((l) => l.kind == LensKind.tele).toList();
+      var teleIdx = 0;
+      return [
+        for (final c in known)
+          () {
+            final kind = switch (c.lensType) {
+              CameraLensType.ultraWide => LensKind.ultraWide,
+              CameraLensType.telephoto => LensKind.tele,
+              _ => LensKind.wide,
+            };
+            double eq;
+            if (kind == LensKind.wide) {
+              eq = s.wideEq;
+            } else if (kind == LensKind.tele && teles.isNotEmpty) {
+              eq = teles[(teleIdx++).clamp(0, teles.length - 1)].eq;
+            } else {
+              eq = s.lenses.where((l) => l.kind == kind).firstOrNull?.eq ??
+                  cal?.eqForCameraId(c.name) ??
+                  (kind == LensKind.ultraWide ? s.wideEq * 0.5 : s.wideEq * 3);
+            }
+            final (mn, mx) = range(c.name, 1, 10);
+            return (
+              c,
+              LensInfo(
+                  id: c.name,
+                  eqFocal: eq,
+                  minZoom: mn,
+                  maxZoom: mx,
+                  primary: kind == LensKind.wide)
+            );
+          }(),
+      ];
+    }
+
+    // 안드로이드: 첫 후면 카메라 = 논리 카메라(줌으로 렌즈 자동 전환), 나머지는 자동 감지 값으로.
+    final primaryRaw = cal?.raw.where((c) => c.id == backs.first.name).firstOrNull;
+    final autoPrimaryEq = primaryRaw?.eq;
+    final out = <(CameraDescription, LensInfo)>[];
+    for (var i = 0; i < backs.length; i++) {
+      final c = backs[i];
+      final isPrimary = i == 0;
+      double? eq;
+      if (isPrimary) {
+        eq = s.wideEq;
+      } else {
+        final a = cal?.eqForCameraId(c.name);
+        if (a != null && autoPrimaryEq != null && autoPrimaryEq > 0) {
+          eq = a * s.wideEq / autoPrimaryEq;
+        }
+      }
+      if (eq == null) continue;
+      final (mn, mx) = range(c.name, 1, isPrimary ? 10 : 1);
+      out.add((
+        c,
+        LensInfo(
+          id: c.name,
+          eqFocal: eq,
+          minZoom: mn,
+          maxZoom: mx,
+          primary: isPrimary,
+          logical: isPrimary &&
+              (primaryRaw == null || primaryRaw.logical || (primaryRaw.zoomMin ?? 1) < 1),
+        )
+      ));
+    }
+    return out;
+  }
+
+  /// 목표 화각에 쓸 카메라와 그 렌즈 정보.
+  (CameraDescription, LensInfo) _cameraFor(int focal) {
     if (_front) {
       final f = _cameras.firstWhere(
           (c) => c.lensDirection == CameraLensDirection.front,
           orElse: () => _cameras.first);
-      return (f, s.baseFocal);
+      final eq = s.calibration?.eqForCameraId(f.name) ?? 24;
+      final (mn, mx) = _zoomRanges[f.name] ?? (1.0, 4.0);
+      return (f, LensInfo(id: f.name, eqFocal: eq, minZoom: mn, maxZoom: mx, primary: true));
     }
     final lenses = _backLenses();
-    if (lenses.isEmpty) return (_cameras.first, s.baseFocal);
-    final chosen = FocalMapper.chooseLens(
-        lenses.map((e) => e.$2).toList(), focal.toDouble());
-    final pair = lenses.firstWhere((e) => e.$2.id == chosen.id);
-    return (pair.$1, pair.$2.eqFocal);
+    if (lenses.isEmpty) {
+      final c = _cameras.first;
+      return (c, LensInfo(id: c.name, eqFocal: s.wideEq, minZoom: _minZoom, maxZoom: _maxZoom, primary: true));
+    }
+    final chosen =
+        FocalMapper.selectCamera(lenses.map((e) => e.$2).toList(), focal.toDouble());
+    return lenses.firstWhere((e) => e.$2.id == chosen.id);
   }
 
-  CameraDescription _pickCamera() => _lensFor(s.focal).$1;
+  ZoomPlan _demoPlan() => FocalMapper.planWithCalibration(
+        targetEq: s.focal.toDouble(),
+        camera: LensInfo(
+            id: 'demo',
+            eqFocal: s.wideEq,
+            minZoom: _minZoom,
+            maxZoom: _maxZoom,
+            primary: true,
+            logical: true),
+        lenses: s.lenses,
+      );
 
   Future<void> _open(CameraDescription cam) async {
     final old = _ctrl;
@@ -166,6 +253,7 @@ class _CameraScreenState extends State<CameraScreen>
       await c.initialize();
       _minZoom = await c.getMinZoomLevel();
       _maxZoom = await c.getMaxZoomLevel();
+      _zoomRanges[cam.name] = (_minZoom, _maxZoom);
       await c.setFlashMode(_flash).catchError((_) {});
     } on CameraException catch (e) {
       await c.dispose();
@@ -185,27 +273,36 @@ class _CameraScreenState extends State<CameraScreen>
     setState(() {});
   }
 
+  bool _switching = false;
   Future<void> _applyFocal() async {
     if (widget.demoPreview != null) {
-      setState(() => _plan = FocalMapper.plan(
-          targetEq: s.focal.toDouble(),
-          baseEq: s.baseFocal,
-          minZoom: 1,
-          maxZoom: _maxZoom));
+      setState(() => _plan = _demoPlan());
       return;
     }
     final c = _ctrl;
-    if (c == null || !c.value.isInitialized) return;
-    final (cam, lensEq) = _lensFor(s.focal);
+    if (c == null || !c.value.isInitialized || _switching) return;
+    final (cam, lens) = _cameraFor(s.focal);
     if (cam != _current) {
-      await _open(cam);
+      _switching = true;
+      try {
+        await _open(cam);
+      } finally {
+        _switching = false;
+      }
       return;
     }
-    final plan = FocalMapper.plan(
-      targetEq: s.focal.toDouble(),
-      baseEq: lensEq,
+    final camLens = LensInfo(
+      id: lens.id,
+      eqFocal: lens.eqFocal,
       minZoom: _minZoom,
       maxZoom: _maxZoom,
+      primary: lens.primary,
+      logical: lens.logical,
+    );
+    final plan = FocalMapper.planWithCalibration(
+      targetEq: s.focal.toDouble(),
+      camera: camLens,
+      lenses: _front ? const [] : s.lenses,
     );
     try {
       await c.setZoomLevel(plan.zoom);
@@ -283,7 +380,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   Future<void> _flip() async {
     _front = !_front;
-    await _open(_lensFor(s.focal).$1);
+    await _open(_cameraFor(s.focal).$1);
   }
 
   Future<void> _cycleFlash() async {
@@ -470,19 +567,11 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   Widget _badge(ZoomPlan? plan) {
-    String sub = '';
-    if (plan != null) {
-      if (plan.limitedWide) {
-        sub = ' · 최대 ${plan.effectiveFocal.round()}mm';
-      } else if (plan.needsCrop) {
-        sub = ' · 크롭';
-      }
-    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
           color: Colors.black54, borderRadius: BorderRadius.circular(4)),
-      child: Text('${s.focal}mm$sub · ${s.selected.name}',
+      child: Text(focalBadgeText(s.focal, plan, s.selected.name),
           style: const TextStyle(
               color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
     );

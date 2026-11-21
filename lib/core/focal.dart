@@ -1,6 +1,8 @@
 /// 35mm 환산 화각 ↔ 카메라 줌 배율 계산.
 library;
 
+import 'calibration.dart';
+
 /// 앱에서 고를 수 있는 화각 목록 (35mm 환산).
 const List<int> kFocalLengths = [24, 28, 35, 50, 75];
 
@@ -10,12 +12,23 @@ class LensInfo {
   final double eqFocal;
   final double minZoom;
   final double maxZoom;
+
+  /// 기본(논리) 후면 카메라. 줌만으로 다른 렌즈로 자동 전환될 수 있다.
+  final bool primary;
+
+  /// 논리 멀티카메라 (안드로이드 CameraX: 줌 배율에 따라 물리 렌즈 자동 전환).
+  final bool logical;
   const LensInfo({
     required this.id,
     required this.eqFocal,
     this.minZoom = 1,
     this.maxZoom = 1,
+    this.primary = false,
+    this.logical = false,
   });
+
+  /// 이 카메라로 만들 수 있는 가장 넓은 환산값.
+  double get widestEq => eqFocal * (minZoom <= 0 ? 1 : minZoom);
 }
 
 /// 목표 화각을 만들기 위한 계획.
@@ -32,12 +45,52 @@ class ZoomPlan {
   /// 실제로 얻어지는 환산 초점거리.
   final double effectiveFocal;
 
+  /// 실제로 쓰일 것으로 예상되는 물리 렌즈 (보정 정보가 있을 때).
+  final LensSpec? lens;
+
+  /// 선택 렌즈 기준 디지털 배율 (1.0 = 렌즈 그대로, 광학 품질).
+  final double digital;
+
   const ZoomPlan({
     required this.zoom,
     required this.cropFactor,
     required this.limitedWide,
     required this.effectiveFocal,
+    this.lens,
+    this.digital = 1,
   });
+
+  ZoomPlan withLens(LensSpec? l) {
+    if (l == null) return this;
+    double dig;
+    if (l.eqMax != null && effectiveFocal >= l.eq && effectiveFocal <= l.eqMax!) {
+      dig = 1;
+    } else if (l.eqMax != null && effectiveFocal > l.eqMax!) {
+      dig = effectiveFocal / l.eqMax!;
+    } else {
+      dig = effectiveFocal / l.eq;
+    }
+    return ZoomPlan(
+      zoom: zoom,
+      cropFactor: cropFactor,
+      limitedWide: limitedWide,
+      effectiveFocal: effectiveFocal,
+      lens: l,
+      digital: dig < 1 ? 1 : dig,
+    );
+  }
+
+  /// 배지 문구: "실제 35mm · 광각 1.5×"
+  String get badge {
+    final mm = effectiveFocal.round();
+    final parts = <String>['${mm}mm'];
+    if (lens != null) {
+      parts.add(lens!.kind.label);
+      if (digital > 1.03) parts.add('${digital.toStringAsFixed(1)}×');
+    }
+    if (needsCrop) parts.add('크롭');
+    return parts.join(' · ');
+  }
 
   bool get needsCrop => cropFactor > 1.001;
 
@@ -84,6 +137,72 @@ class FocalMapper {
     return best;
   }
 
+  /// 렌즈(보정 표)에서 목표 화각에 쓸 렌즈: 목표 이하에서 가장 긴 렌즈.
+  /// [widestReachable] 보다 넓은 렌즈(줌으로 도달 불가)는 제외한다.
+  static LensSpec? expectedLens(List<LensSpec> lenses, double targetEq,
+      {double widestReachable = 0}) {
+    final ok = lenses.where((l) => l.eq >= widestReachable * 0.97).toList()
+      ..sort((a, b) => a.eq.compareTo(b.eq));
+    if (ok.isEmpty) return null;
+    LensSpec best = ok.first;
+    for (final l in ok) {
+      if (l.eq <= targetEq + 0.5) best = l;
+    }
+    return best;
+  }
+
+  /// 열 카메라 선택: 기본 카메라가 줌으로 목표에 도달하면 그대로,
+  /// 아니면 목표 이하에서 가장 긴 다른 카메라, 그래도 없으면 가장 넓은 카메라.
+  static LensInfo selectCamera(List<LensInfo> cams, double targetEq) {
+    if (cams.isEmpty) throw ArgumentError('no cameras');
+    final primary = cams.firstWhere((c) => c.primary, orElse: () => cams.first);
+    if (targetEq >= primary.widestEq - 0.5) return primary;
+    final others = cams.where((c) => c != primary).toList()
+      ..sort((a, b) => a.eqFocal.compareTo(b.eqFocal));
+    LensInfo? best;
+    for (final c in others) {
+      if (c.widestEq <= targetEq + 0.5) best = c;
+    }
+    if (best != null) return best;
+    final all = [...cams]..sort((a, b) => a.widestEq.compareTo(b.widestEq));
+    return all.first;
+  }
+
+  /// 선택 카메라 + 보정 렌즈 정보로 최종 계획.
+  static ZoomPlan planWithCalibration({
+    required double targetEq,
+    required LensInfo camera,
+    List<LensSpec> lenses = const [],
+  }) {
+    final p = plan(
+      targetEq: targetEq,
+      baseEq: camera.eqFocal,
+      minZoom: camera.minZoom,
+      maxZoom: camera.maxZoom,
+    );
+    if (lenses.isEmpty) return p;
+    // 이 카메라가 논리 카메라면 줌으로 다른 물리 렌즈에 갈 수 있고, 아니면 자기 렌즈만.
+    final candidates = camera.logical
+        ? lenses
+        : [
+            lenses.reduce((a, b) =>
+                (a.eq - camera.eqFocal).abs() <= (b.eq - camera.eqFocal).abs()
+                    ? a
+                    : b)
+          ];
+    return p.withLens(expectedLens(candidates, p.effectiveFocal,
+        widestReachable: camera.logical ? camera.widestEq : 0));
+  }
+
   /// 크롭 배율이 있을 때 프리뷰에 그릴 프레임 라인 비율 (0..1, 화면 대비 크기).
   static double frameFraction(ZoomPlan p) => 1 / p.cropFactor;
+}
+
+/// 카메라 배지 문구: 실제로 얻어지는 환산 mm + 예상 렌즈 + 디지털 배율 + 필터 이름.
+String focalBadgeText(int target, ZoomPlan? plan, String presetName) {
+  if (plan == null) return '${target}mm · $presetName';
+  final eff = plan.effectiveFocal.round();
+  final head = eff == target ? plan.badge : '$target→${plan.badge}';
+  final wide = plan.limitedWide ? ' (최대 광각)' : '';
+  return '$head$wide · $presetName';
 }
