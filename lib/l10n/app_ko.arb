@@ -21,6 +21,8 @@
     }
   },
   "mineTag": "내",
+  "cropMode": "크롭 촬영",
+  "editThisFilm": "이 필름 편집",
   "alias24": "Street",
   "alias28": "Snap",
   "alias35": "Story",

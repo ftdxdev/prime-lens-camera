@@ -481,14 +481,7 @@ class _CameraScreenState extends State<CameraScreen>
           TextDirection.ltr,
         );
       }
-      try {
-        if (!await Gal.hasPermission(toAlbum: true)) {
-          await Gal.requestPermission(toAlbum: true);
-        }
-        await Gal.putImage(file.path, album: kAlbum);
-      } catch (e) {
-        if (mounted) FcInfoBand.show(context, l.gallerySaveFailed);
-      }
+      await _copyToGallery(file.path);
       try {
         await File(shot.path).delete();
       } catch (_) {}
@@ -497,6 +490,26 @@ class _CameraScreenState extends State<CameraScreen>
       _fail();
     } finally {
       if (mounted) setState(() => _processing--);
+    }
+  }
+
+  Future<void> _copyToGallery(String path) async {
+    try {
+      if (!await Gal.hasPermission(toAlbum: true)) {
+        await Gal.requestPermission(toAlbum: true);
+      }
+      await Gal.putImage(path, album: kAlbum);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l.gallerySaveFailed),
+          action: SnackBarAction(
+            label: l.retry,
+            onPressed: () => _copyToGallery(path),
+          ),
+        ),
+      );
     }
   }
 

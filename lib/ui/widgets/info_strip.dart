@@ -72,6 +72,8 @@ class InfoStrip extends StatefulWidget {
 
 class _InfoStripState extends State<InfoStrip>
     with SingleTickerProviderStateMixin {
+  bool _showDetails = false;
+
   late final AnimationController _blink = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 1),
@@ -147,7 +149,7 @@ class _InfoStripState extends State<InfoStrip>
         );
       }
       final lt = InfoStrip.lensText(plan, l);
-      if (lt.isNotEmpty) {
+      if (_showDetails && lt.isNotEmpty) {
         left.add(const SizedBox(width: 12));
         left.add(Text(lt, style: FcText.readout));
       }
@@ -161,11 +163,16 @@ class _InfoStripState extends State<InfoStrip>
         left.add(const SizedBox(width: 10));
         left.add(
           Text(
-            l.cropX(plan!.cropFactor.toStringAsFixed(2)),
+            _showDetails ? l.cropX(plan!.cropFactor.toStringAsFixed(2)) : l.cropMode,
             style: FcText.readout.copyWith(color: FcColors.signal),
           ),
         );
       }
+    }
+    final interactive = !w.front && !w.failed && plan != null;
+    void toggleDetails() => setState(() => _showDetails = !_showDetails);
+    if (interactive) {
+      left.add(Icon(_showDetails ? Icons.expand_less : Icons.expand_more, size: 16));
     }
     final noAnim = MediaQuery.maybeDisableAnimationsOf(context) == true;
     return MediaQuery(
@@ -182,15 +189,21 @@ class _InfoStripState extends State<InfoStrip>
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                label: InfoStrip.semanticsText(w.target, plan, w.front),
+                button: interactive,
+                onTap: interactive ? toggleDetails : null,
+                label: w.failed ? l.saveFailed : InfoStrip.semanticsText(w.target, plan, w.front, l),
                 excludeSemantics: true,
-                child: FittedBox(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: interactive ? toggleDetails : null,
+                  child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: left,
+                  ),
                   ),
                 ),
               ),
