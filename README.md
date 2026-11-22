@@ -225,6 +225,7 @@ flutter build apk --release --split-per-abi  # CPU별 APK (용량 작음)
 flutter test screenshot_test/                # 화면 스크린샷 → screenshots/
 dart run tool/contact_sheet.dart             # 필터 비교표 → screenshots/filters_contact_sheet.png
 python3 tool/synth_shutter.py                # 셔터음 다시 합성 → assets/sounds/shutter.wav
+python3 tool/build_store_graphics.py         # Play 아이콘·피처·스크린샷 → store/graphics/
 ```
 
 완성본은 `dist/`에 있습니다.
@@ -239,7 +240,7 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 참고: 이 박스의 JDK17과 최신 Android Gradle Plugin의 lint가 충돌해서, `android/build.gradle.kts`에서 릴리스 lint(`lintVital*`)를 꺼 두었습니다.
 
 ### 스크린샷
-이 박스는 KVM(가상화)이 고장나 있어 에뮬레이터가 부팅되지 않습니다. 그래서 `screenshot_test/`에서 실제 위젯 트리를 그대로 렌더링해 PNG로 저장합니다(360×800dp @3x = 1080×2400, 목업과 같은 크기·같은 CC0 사진). 카메라 화면은 실제 카메라 대신 사진을 프리뷰로 넣습니다(`CameraScreen(demoPreview: ...)`). 필름 썸네일과 편집기 미리보기는 실제 현상 파이프라인 결과입니다.
+이 박스는 KVM(가상화)이 고장나 있어 에뮬레이터가 부팅되지 않습니다. 그래서 `screenshot_test/`에서 실제 위젯 트리를 그대로 렌더링해 PNG로 저장합니다(360×800dp @3x = 1080×2400, 목업과 같은 크기·같은 CC0 사진). 카메라 화면은 실제 카메라 대신 사진을 프리뷰로 넣습니다(`CameraScreen(demoPreview: ...)`). 필름 썸네일과 편집기 미리보기는 실제 현상 파이프라인 결과입니다. Play 스토어용(1080×2160, 종횡비 2:1)은 `python3 tool/build_store_graphics.py`가 `store/graphics/screenshots/`로 맞춥니다.
 
 - `screenshots/main_35mm_chrome_s26ultra.png` — 목업 01 대응 (초점 표시 포함)
 - `screenshots/film_select_sheet.png` — 목업 02 대응 (v0.4.0: 거리 샘플 사진)

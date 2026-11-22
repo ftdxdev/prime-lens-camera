@@ -78,9 +78,9 @@
 
 4. **Grow → Store presence → Main store listing**
    - 한국어: `store/listing-ko.md` / 영어(en-US) 번역 추가: `store/listing-en.md`
-   - 앱 아이콘 512×512: `design/brand/app-icon.png`
-   - 그래픽 이미지 1024×500: `design/brand/feature.png`
-   - 휴대전화 스크린샷 2~8장: **실기기 캡처 권장** (`screenshots/`는 렌더링 이미지)
+   - 앱 아이콘 512×512 32비트 PNG: `store/graphics/icon-512.png` (`design/brand/app-icon.png`에서 생성, `tool/build_store_graphics.py`)
+   - 그래픽 이미지 1024×500 (알파 없음): `store/graphics/feature-graphic-1024x500.png`
+   - 휴대전화 스크린샷 2~8장: `store/graphics/screenshots/` (1080×2160, 위젯 테스트 렌더를 Play 2:1에 맞춤). **실기기 캡처로 바꾸는 것을 권장**
    - 카테고리: 사진 (Photography), 이메일: 공개 개발자 이메일
 
 ## 5. 내부 테스트에 AAB 올리기 + Play 앱 서명

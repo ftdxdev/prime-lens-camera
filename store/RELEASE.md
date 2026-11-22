@@ -73,9 +73,9 @@ keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | g
    - 콘텐츠 등급 ← `store/content-rating.md`
    - 광고: 없음 / 타깃 연령: 13세 이상 권장(아동 대상 아님) / 뉴스 앱 아님 / 정부 앱 아님 / 금융 기능 없음
 4. 스토어 등록정보 ← `store/listing-ko.md`, `store/listing-en.md`
-   - 앱 아이콘 512×512: `design/brand/app-icon.png`
-   - 그래픽 이미지 1024×500: `design/brand/feature.png`
-   - 휴대전화 스크린샷 2~8장: **실기기에서 다시 찍기** (`screenshots/`는 렌더링 이미지라 참고용)
+   - 앱 아이콘 512×512 32비트 PNG: `store/graphics/icon-512.png` (`design/brand/app-icon.png`에서 생성, `tool/build_store_graphics.py`)
+   - 그래픽 이미지 1024×500 (알파 없음): `store/graphics/feature-graphic-1024x500.png`
+   - 휴대전화 스크린샷 2~8장: `store/graphics/screenshots/` (1080×2160). 위젯 테스트 렌더라 **실기기에서 다시 찍는 것을 권장**
 5. 테스트 트랙:
    - 내부 테스트 트랙에 첫 AAB 업로드 (인앱 상품을 만들려면 결제 권한이 들어간 빌드가 한 번 올라가 있어야 함)
    - ⚠️ 2023-11-13 이후 만든 **개인** 개발자 계정이면 정식 출시 전에 **비공개 테스트 12명 이상 × 14일 연속**이 필수입니다.

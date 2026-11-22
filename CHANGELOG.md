@@ -8,9 +8,11 @@ Dates are KST (UTC+9). See [WORKLOG.md](WORKLOG.md) for background and decisions
 ## [Unreleased]
 ### Added
 - Public privacy policy (ko/en) at https://primelens-legal.vercel.app/privacy and https://primelens-legal.vercel.app/privacy/en, served as static pages from the new Vercel project `primelens-legal`; generated from `store/privacy-policy.md` by `tool/build_legal_site.py` into `legal-site/`.
+- Play Store listing graphics in `store/graphics/`: 512×512 32-bit icon, 1024×500 feature graphic with Korean tagline, and four 1080×2160 phone screenshots (widget-test renders fitted to Play's 2:1 cap), built by `tool/build_store_graphics.py`.
 ### Changed
 - Public contact email is now `ftdxdev@gmail.com` (privacy policy, store listings, Play Console guide); privacy policy effective date set to 2026-11-22.
 - `store/RELEASE.md`, `store/PLAY_CONSOLE_SETUP.md`, listing and data-safety docs now carry the policy URL. Tests check the site matches the source policy.
+- Play Console / release docs now point at `store/graphics/` for the icon, feature graphic, and phone screenshots.
 
 ## [0.5.0+6] - 2026-11-22 — PR #2 `feat/pro-and-launch-prep`, merged into `main` 15:19 KST (`fd690d9`)
 Monetization decided by the CEO: **free + one-time "Pro" unlock**, no subscription, no ads.

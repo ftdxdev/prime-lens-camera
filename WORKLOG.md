@@ -2,7 +2,7 @@
 
 > **English summary.** Prime Lens Camera (formerly the working title "포칼캠 / FocalCam") is an Android-first Flutter camera app by AI App Company. It treats the phone like a body with a set of **prime lenses**: you pick a 35mm-equivalent focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) instead of pinch-zooming. Per-device calibration makes the "mm" real on each phone. Nine trademark-safe film looks plus a custom filter editor run through the app's own develop pipeline. The design is a "mechanical body" UI. The UI is Korean/English, and the plan is a one-time purchase (no subscription). Built in five commits on 2026-11-22 (KST): MVP → device calibration → design-team UI → quieter shutter → rebrand, focal aliases and CC0 sample photos. On 13:16 KST the CEO merged PR #1, which adds a gallery-save Retry snackbar, a simpler 'Crop capture' readout that you tap for details, an 'Edit this film' button, brand artwork with launcher icons, and a native Android volume-key shutter. A CI APK workflow is pending on an unmerged branch. v0.5.0+6 (branch `feat/pro-and-launch-prep`, PR to `main`, not merged) adds the CEO-approved **free + one-time 'Pro' unlock** (`primelens_pro`; free = 35mm + 4 films, Pro = all lenses, films and the editor), a memory-safe develop pipeline with a 4096 px default, honest shutter-sound copy, an Android adaptive icon, iOS en/ko permission strings, release signing with an upload key kept outside the repo (created 14:56 KST after CEO approval), a Korea-only shutter that sounds even in silent mode (TTA standard), and store documents in `store/` including a Play Console setup guide. **Not yet tested on real hardware; iOS has never been built.**
 
-작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준: `main` `fd690d9`(PR #2 머지, v0.5.0+6) + 브랜치 `chore/contact-email-and-privacy-url`
+작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준: `main` `1cef815`(PR #3 머지) + 브랜치 `chore/store-graphics`
 
 ---
 
@@ -204,7 +204,7 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 
 1. **실기기 검증**: 갤럭시 S·Z, 픽셀, 샤오미에서 화각 실측, 렌즈 전환, 셔터 지연, 셔터음·진동, 네이티브 볼륨 키 셔터, 저장 실패 시 다시 시도 동작을 확인합니다.
 2. 75mm 화질: 고해상 센서 모드를 쓰고, 저장 해상도를 표시하고, 망원이 없는 폰에서는 안내합니다.
-3. ~~1회 구매 Pro와 무료 범위~~, ~~스토어 문서~~, ~~적응형 아이콘~~, ~~서명 배선~~ → v0.5.0 (PR #2 머지). 남은 것: ~~업로드 키 생성~~(완료, 백업은 대표님), Play Console 앱·인앱 상품 등록(`store/PLAY_CONSOLE_SETUP.md`), 라이선스 테스터 결제 시험, **실기기 스크린샷**, 스플래시 화면.
+3. ~~1회 구매 Pro와 무료 범위~~, ~~스토어 문서~~, ~~적응형 아이콘~~, ~~서명 배선~~ → v0.5.0 (PR #2 머지). 남은 것: ~~업로드 키 생성~~(완료, 백업은 대표님), Play Console 앱·인앱 상품 등록(`store/PLAY_CONSOLE_SETUP.md`), 라이선스 테스터 결제 시험, **실기기 스크린샷**(위젯 테스트 렌더를 Play 규격으로 맞춘 초안은 `store/graphics/screenshots/`), 스플래시 화면.
 3-1. CI 브랜치 `build/prime-lens-apk` 리뷰 후 머지 여부를 결정합니다(서명 키는 GitHub Secrets로).
 4. 위 '4-1. 대표님 결정 필요'의 남은 항목(키 백업, Play 계정 종류).
 5. 프리뷰 GPU 셰이더화(FragmentProgram), 현상 네이티브/GPU 가속.
@@ -214,5 +214,5 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ## 7. 저장소 안내
 
 - `README.md` — 기능·빌드 방법·스크린샷 / `CHANGELOG.md` — 버전별 변경 / `CREDITS.md` — 외부 자료 출처·라이선스
-- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사 / `store/` — 출시 절차(RELEASE)·Play Console 가이드·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급 / `legal-site/` — 개인정보처리방침 공개 사이트(생성물, `tool/build_legal_site.py`)
+- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사 / `store/` — 출시 절차(RELEASE)·Play Console 가이드·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급 / `store/graphics/` — Play 아이콘·피처 그래픽·스크린샷 (`tool/build_store_graphics.py`) / `legal-site/` — 개인정보처리방침 공개 사이트(생성물, `tool/build_legal_site.py`)
 - APK는 저장소에 넣지 않습니다(`dist/`는 무시). 빌드: `flutter build apk --release --split-per-abi`

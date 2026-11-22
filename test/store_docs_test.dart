@@ -64,6 +64,15 @@ List<String> _blocks(String md) =>
         .map((m) => m.group(1)!)
         .toList();
 
+(int, int, int) _pngIhdr(String path) {
+  final b = File(path).readAsBytesSync();
+  expect(b.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10], reason: path);
+  final w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
+  final h = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
+  expect(b[24], 8, reason: path);
+  return (w, h, b[25]); // color type: 2=RGB, 6=RGBA
+}
+
 void main() {
   for (final lang in ['ko', 'en']) {
     test('스토어 등록정보 $lang: 제목 ≤30, 간단 설명 ≤80, 자세한 설명 ≤4000, 상표 없음', () {
@@ -179,6 +188,24 @@ void main() {
       'store/privacy-policy.md',
     ]) {
       expect(File(f).readAsStringSync(), contains(url), reason: f);
+    }
+  });
+
+  test('Play 스토어 그래픽: 아이콘 512 RGBA, 피처 1024×500 RGB, 스크린샷 1080×2160 RGB', () {
+    expect(_pngIhdr('store/graphics/icon-512.png'), (512, 512, 6));
+    expect(_pngIhdr('store/graphics/feature-graphic-1024x500.png'), (
+      1024,
+      500,
+      2,
+    ));
+    const shots = [
+      'store/graphics/screenshots/01_main_35mm_chrome.png',
+      'store/graphics/screenshots/02_film_select.png',
+      'store/graphics/screenshots/03_editor.png',
+      'store/graphics/screenshots/04_75mm_crop.png',
+    ];
+    for (final f in shots) {
+      expect(_pngIhdr(f), (1080, 2160, 2), reason: f);
     }
   });
 }
