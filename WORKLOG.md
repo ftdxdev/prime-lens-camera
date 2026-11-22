@@ -1,8 +1,8 @@
 # WORKLOG — Prime Lens Camera
 
-> **English summary.** Prime Lens Camera (formerly the working title "포칼캠 / FocalCam") is an Android-first Flutter camera app by AI App Company. It treats the phone like a body with a set of **prime lenses**: you pick a 35mm-equivalent focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) instead of pinch-zooming. Per-device calibration makes the "mm" real on each phone. Nine trademark-safe film looks plus a custom filter editor run through the app's own develop pipeline. The design is a "mechanical body" UI. The UI is Korean/English, and the plan is a one-time purchase (no subscription). Built in five commits on 2026-11-22 (KST): MVP → device calibration → design-team UI → quieter shutter → rebrand, focal aliases and CC0 sample photos. **Not yet tested on real hardware; iOS has never been built.**
+> **English summary.** Prime Lens Camera (formerly the working title "포칼캠 / FocalCam") is an Android-first Flutter camera app by AI App Company. It treats the phone like a body with a set of **prime lenses**: you pick a 35mm-equivalent focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) instead of pinch-zooming. Per-device calibration makes the "mm" real on each phone. Nine trademark-safe film looks plus a custom filter editor run through the app's own develop pipeline. The design is a "mechanical body" UI. The UI is Korean/English, and the plan is a one-time purchase (no subscription). Built in five commits on 2026-11-22 (KST): MVP → device calibration → design-team UI → quieter shutter → rebrand, focal aliases and CC0 sample photos. On 13:16 KST the CEO merged PR #1, which adds a gallery-save Retry snackbar, a simpler 'Crop capture' readout that you tap for details, an 'Edit this film' button, brand artwork with launcher icons, and a native Android volume-key shutter. A CI APK workflow is pending on an unmerged branch. **Not yet tested on real hardware; iOS has never been built.**
 
-작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준 커밋: `b953966` (v0.4.0+5)
+작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준 커밋: `77af447` (PR #1 머지, pubspec v0.4.0+5)
 
 ---
 
@@ -71,8 +71,28 @@
   - 글로벌 출시를 대비해 영어도 지원합니다.
   - 예전 포칼캠 패키지와는 **다른 앱으로 설치**됩니다(id 변경).
 
-### (이 커밋) 저장소 준비
-- `WORKLOG.md`·`CHANGELOG.md`를 추가하고, README 상단에 링크를 걸고, `.gitignore`를 보강했습니다. 기본 브랜치는 `main`입니다.
+### `38420fd` — 저장소 준비 (10:51)
+- `WORKLOG.md`·`CHANGELOG.md`를 추가하고, README 상단에 링크를 걸고, `.gitignore`를 보강했습니다(서명 키·env·빌드 산출물). 기본 브랜치를 `main`으로 바꿨습니다.
+- 비공개 GitHub 저장소 `ftdxdev/prime-lens-camera`에 올렸습니다.
+
+### `77af447` — PR #1 `ux/capture-and-film-controls` 머지 (13:16, 대표님 머지)
+pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *Unreleased*에 적었습니다.
+- **`6fcb301` 촬영·필름 조작 UX (11:52)**
+  - 갤러리 저장이 실패하면 **다시 시도(Retry) 버튼이 있는 스낵바**를 띄웁니다. 이전에는 정보 띠 안내만 있어서 사용자가 다시 저장할 방법이 없었습니다.
+  - 정보 스트립은 크롭 저장일 때 기본으로 **`크롭 촬영` / `Crop capture`** 한 줄만 보여 줍니다. **탭하면** 렌즈·배율·크롭 배율 상세와 번갈아 바뀝니다. 계기 줄을 덜 복잡하게 하면서 상세 정보는 남겼습니다.
+  - 필름 시트 상단의 아이콘(tune)을 **`이 필름 편집` / `Edit this film`** 텍스트 버튼으로 바꿨습니다. 아이콘만으로는 편집 진입점이 잘 보이지 않았기 때문입니다.
+  - 새 ko/en 문구 `cropMode`, `editThisFilm`을 추가했습니다(`tool/gen_arb.py`에도 반영).
+- **`f4ca928` 브랜드 아트워크 (11:55)**
+  - `design/brand/`에 로고(`logo.png`), 앱 아이콘 원본(`app-icon.png`), 스토어 피처 그래픽(`feature.png`)을 추가했습니다.
+  - 안드로이드 런처 아이콘을 전 해상도(mdpi~xxxhdpi)에서 Flutter 기본 아이콘 → Prime Lens 아이콘으로 교체했습니다.
+- **`4df763c` 안드로이드 볼륨 키 셔터 네이티브 처리 (12:59)**
+  - `MainActivity.dispatchKeyEvent`에서 볼륨 업/다운을 받아 MethodChannel `com.aac.primelens/volume`으로 Dart에 넘깁니다.
+  - 셔터로 쓰는 조건은 세 가지입니다: **카메라 화면이 현재 route이고, 앱이 포그라운드이고, 설정이 켜져 있을 때**. 길게 눌러 생기는 반복 입력은 무시하고, 그 밖의 경우에는 시스템 볼륨 조절이 그대로 동작합니다.
+  - 이유: 일부 기기에서 Flutter 키 이벤트가 오지 않을 수 있습니다(v0.3.0 한계로 적어 둔 항목). iOS는 기존 `HardwareKeyboard` 방식을 유지합니다.
+- 머지 후 확인: `flutter analyze` 문제 없음, 테스트 97개 통과.
+
+### 대기 중 (머지 안 함) — `origin/build/prime-lens-apk`
+- `.github/workflows/build-android-apk.yml`: GitHub Actions에서 범용(universal) APK를 빌드하는 CI입니다. **아직 리뷰·머지 전**이라 `main`에는 없습니다.
 
 ## 3. 시장조사 요약 (`research/market-2026-11.md`, 2026-11-22)
 
@@ -108,6 +128,8 @@
   - 확인한 것: 단위·위젯 테스트 97개, 정적 분석, 위젯 트리 렌더링 스크린샷까지.
   - 확인 못 한 것: 카메라 권한, 렌즈 전환, 줌, 촬영, 갤러리 저장, 볼륨 키, **셔터음 실제 크기**.
 - **iOS 미빌드**: 맥 + Xcode가 필요합니다. Swift 코드(렌즈 감지·셔터음)는 작성만 했습니다.
+- **볼륨 키 셔터**: v0.4.x(PR #1)에서 안드로이드 네이티브 처리로 바꿨지만 실기기에서는 아직 확인하지 못했습니다(제조사별 키 가로채기 동작 확인 필요).
+- **CI**: APK 빌드 워크플로는 별도 브랜치(`build/prime-lens-apk`)에 있고 아직 머지 전이라, 지금은 빌드를 로컬에서 합니다.
 - **서명**: 릴리스 APK가 아직 **디버그 키로 서명**됩니다. 스토어용 업로드 키를 만들어 `key.properties`로 연결해야 하고, 키는 저장소에 넣지 않습니다.
 - **기타**
   - 라이브 프리뷰 필터는 근사치이고, 정확한 결과는 편집기와 저장본에서 보입니다.
@@ -118,9 +140,10 @@
 
 ## 6. 다음 단계
 
-1. **실기기 검증**: 갤럭시 S·Z, 픽셀, 샤오미에서 화각 실측, 렌즈 전환, 셔터 지연, 셔터음·진동, 볼륨 키를 확인합니다.
+1. **실기기 검증**: 갤럭시 S·Z, 픽셀, 샤오미에서 화각 실측, 렌즈 전환, 셔터 지연, 셔터음·진동, 네이티브 볼륨 키 셔터, 저장 실패 시 다시 시도 동작을 확인합니다.
 2. 75mm 화질: 고해상 센서 모드를 쓰고, 저장 해상도를 표시하고, 망원이 없는 폰에서는 안내합니다.
-3. 앱 아이콘·스플래시, **업로드 서명 키**, Play 스토어 등록 자료(스크린샷은 `screenshots/` 기반).
+3. 스플래시 화면, **업로드 서명 키**, Play 스토어 등록 자료. 앱 아이콘·피처 그래픽은 PR #1에서 `design/brand/`에 들어왔고, 스크린샷은 `screenshots/` 기반입니다.
+3-1. CI 브랜치 `build/prime-lens-apk` 리뷰 후 머지 여부를 결정합니다(서명 키는 GitHub Secrets로).
 4. 1회 구매 Pro 결제(Play Billing)와 무료 범위 구현.
 5. 프리뷰 GPU 셰이더화(FragmentProgram), 현상 네이티브/GPU 가속.
 6. 필터 레시피 공유(코드·QR), 3D LUT 가져오기.

@@ -6,10 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Dates are KST (UTC+9). See [WORKLOG.md](WORKLOG.md) for background and decisions.
 
 ## [Unreleased]
+pubspec is still `0.4.0+5`; these changes will ship in the next version bump.
+
 ### Added
-- `WORKLOG.md` (project history, decisions, market research summary) and this changelog.
+- Gallery save failure shows a snackbar with a **Retry** action (`6fcb301`, PR #1).
+- Film sheet: **"Edit this film"** text button replaces the tune icon (`6fcb301`).
+- New ko/en strings `cropMode` ("크롭 촬영" / "Crop capture") and `editThisFilm` (`6fcb301`).
+- Brand artwork in `design/brand/` (logo, app icon, store feature graphic) (`f4ca928`).
+- `WORKLOG.md` (project history, decisions, market research summary) and this changelog (`38420fd`).
 ### Changed
-- Default branch renamed to `main`; `.gitignore` hardened (signing keys, env files, build outputs).
+- Info strip shows "Crop capture" by default when cropping; tap toggles lens/zoom/crop details (`6fcb301`).
+- Android launcher icons replaced at all densities (mdpi–xxxhdpi) with the Prime Lens icon (`f4ca928`).
+- Android volume-key shutter is handled natively (`4df763c`).
+  - `MainActivity.dispatchKeyEvent` forwards key presses over MethodChannel `com.aac.primelens/volume`.
+  - It fires only when the camera route is current, the app is in the foreground and the setting is on; key repeat is ignored.
+  - iOS keeps `HardwareKeyboard`.
+- Default branch renamed to `main`; `.gitignore` hardened (signing keys, env files, build outputs) (`38420fd`).
+### Pending (not merged)
+- `origin/build/prime-lens-apk`: `.github/workflows/build-android-apk.yml` (CI universal APK build), awaiting review.
 
 ## [0.4.0+5] - 2026-11-22 — `b953966`
 ### Added
