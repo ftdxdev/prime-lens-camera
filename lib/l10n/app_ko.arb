@@ -351,7 +351,6 @@
     }
   },
   "jpegQuality": "JPEG 품질",
-  "developTooLarge": "사진이 너무 커서 필름 없이 원본으로 저장했어요",
   "proTitle": "Prime Lens Pro",
   "proLead": "한 번 사면 모든 렌즈와 필름을 계속 써요.",
   "proReasonLens": "{n}mm {alias} · Pro 렌즈",

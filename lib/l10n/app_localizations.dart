@@ -1147,12 +1147,6 @@ abstract class L {
   /// **'JPEG 품질'**
   String get jpegQuality;
 
-  /// No description provided for @developTooLarge.
-  ///
-  /// In ko, this message translates to:
-  /// **'사진이 너무 커서 필름 없이 원본으로 저장했어요'**
-  String get developTooLarge;
-
   /// No description provided for @proTitle.
   ///
   /// In ko, this message translates to:

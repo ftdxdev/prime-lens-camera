@@ -116,7 +116,6 @@ S = {
  'followsSystem': ('시스템 설정', 'System'),
  'secSave': ('저장', 'Saving'), 'resolution': ('저장 해상도', 'Resolution'), 'resolutionSub': ('기본 긴 변 4096 · 원본은 현상이 느리고 메모리를 더 써요', 'Default long edge 4096 · Full size develops slower and uses more memory'),
  'resOriginal': ('원본', 'Full size'), 'resLongEdge': ('긴 변 {n}', 'Long edge {n}'), 'jpegQuality': ('JPEG 품질', 'JPEG quality'),
- 'developTooLarge': ('사진이 너무 커서 필름 없이 원본으로 저장했어요', 'Photo too large to develop, saved without film'),
  # Pro (1회 구매)
  'proTitle': ('Prime Lens Pro', 'Prime Lens Pro'),
  'proLead': ('한 번 사면 모든 렌즈와 필름을 계속 써요.', 'Buy once. Every lens and every film, for good.'),

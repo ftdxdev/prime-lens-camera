@@ -586,10 +586,6 @@ class LEn extends L {
   String get jpegQuality => 'JPEG quality';
 
   @override
-  String get developTooLarge =>
-      'Photo too large to develop, saved without film';
-
-  @override
   String get proTitle => 'Prime Lens Pro';
 
   @override

@@ -581,9 +581,6 @@ class LKo extends L {
   String get jpegQuality => 'JPEG 품질';
 
   @override
-  String get developTooLarge => '사진이 너무 커서 필름 없이 원본으로 저장했어요';
-
-  @override
   String get proTitle => 'Prime Lens Pro';
 
   @override
