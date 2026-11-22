@@ -1,8 +1,8 @@
 # WORKLOG — Prime Lens Camera
 
-> **English summary.** Prime Lens Camera (formerly the working title "포칼캠 / FocalCam") is an Android-first Flutter camera app by AI App Company. It treats the phone like a body with a set of **prime lenses**: you pick a 35mm-equivalent focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) instead of pinch-zooming. Per-device calibration makes the "mm" real on each phone. Nine trademark-safe film looks plus a custom filter editor run through the app's own develop pipeline. The design is a "mechanical body" UI. The UI is Korean/English, and the plan is a one-time purchase (no subscription). Built in five commits on 2026-11-22 (KST): MVP → device calibration → design-team UI → quieter shutter → rebrand, focal aliases and CC0 sample photos. On 13:16 KST the CEO merged PR #1, which adds a gallery-save Retry snackbar, a simpler 'Crop capture' readout that you tap for details, an 'Edit this film' button, brand artwork with launcher icons, and a native Android volume-key shutter. A CI APK workflow is pending on an unmerged branch. **Not yet tested on real hardware; iOS has never been built.**
+> **English summary.** Prime Lens Camera (formerly the working title "포칼캠 / FocalCam") is an Android-first Flutter camera app by AI App Company. It treats the phone like a body with a set of **prime lenses**: you pick a 35mm-equivalent focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) instead of pinch-zooming. Per-device calibration makes the "mm" real on each phone. Nine trademark-safe film looks plus a custom filter editor run through the app's own develop pipeline. The design is a "mechanical body" UI. The UI is Korean/English, and the plan is a one-time purchase (no subscription). Built in five commits on 2026-11-22 (KST): MVP → device calibration → design-team UI → quieter shutter → rebrand, focal aliases and CC0 sample photos. On 13:16 KST the CEO merged PR #1, which adds a gallery-save Retry snackbar, a simpler 'Crop capture' readout that you tap for details, an 'Edit this film' button, brand artwork with launcher icons, and a native Android volume-key shutter. A CI APK workflow is pending on an unmerged branch. v0.5.0+6 (branch `feat/pro-and-launch-prep`, PR to `main`, not merged) adds the CEO-approved **free + one-time 'Pro' unlock** (`primelens_pro`; free = 35mm + 4 films, Pro = all lenses, films and the editor), a memory-safe develop pipeline with a 4096 px default, honest shutter-sound copy, an Android adaptive icon, iOS en/ko permission strings, release-signing plumbing (no key yet) and store documents in `store/`. **Not yet tested on real hardware; iOS has never been built.**
 
-작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준 커밋: `77af447` (PR #1 머지, pubspec v0.4.0+5)
+작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준: `main` `6a83262` + 브랜치 `feat/pro-and-launch-prep` (pubspec v0.5.0+6, PR 대기)
 
 ---
 
@@ -94,6 +94,30 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ### 대기 중 (머지 안 함) — `origin/build/prime-lens-apk`
 - `.github/workflows/build-android-apk.yml`: GitHub Actions에서 범용(universal) APK를 빌드하는 CI입니다. **아직 리뷰·머지 전**이라 `main`에는 없습니다.
 
+### `feat/pro-and-launch-prep` — v0.5.0+6 무료 + 1회 구매 Pro, 출시 준비 (14:16~, PR 대기 · 머지 안 함)
+배경: 출시 준비도 점검(전체 약 35%, 스토어 제출 쪽 20%) 후 대표님이 **"무료 + 1회 구매 Pro"** 로 결정. 폰 없이 할 수 있는 일부터 진행.
+- **`a037822` Pro 권한 서비스** — `in_app_purchase`(Android Play Billing / iOS StoreKit).
+  - 상품 id **`primelens_pro`** (비소모성, `lib/core/pro.dart`의 `kProProductId`). 구매 → `completePurchase`(안드로이드에선 이것이 acknowledge, 3일 안에 안 하면 자동 환불) → 기기에 저장.
+  - 시작할 때 다시 확인: 안드로이드는 `queryPastPurchases`가 정상 응답이면 그 목록이 기준(환불되면 잠김), iOS는 `restorePurchases`. 오프라인·스토어 오류면 저장값 유지.
+  - 스토어가 없으면 `unavailable` 상태로만 표시하고 앱은 무료로 정상 동작. 서버 영수증 검증은 없음(클라이언트 전용, 필요하면 출시 후).
+  - 디버그 빌드 전용 '[디버그] Pro 강제 열기'(`kDebugMode`일 때만, 릴리스에선 저장값이 있어도 무시).
+- **`0c77234` 셔터음 문구 정정 + 문자열** — 안드로이드는 `USAGE_ASSISTANCE_SONIFICATION`, iOS는 `.ambient` 세션이라 **둘 다 시스템 음량·무음/진동 모드를 따릅니다.** 그런데 설정에는 '끌 수 없어요'라고 써 있었음 → "시스템 음량과 무음·진동 모드를 따라요"/값 '시스템 설정'으로 바꿈. 동작은 그대로. 테스트가 문구와 네이티브 구현을 함께 확인.
+- **`c60ace4` 잠금 UI + Pro 시트**
+  - 화각 링: 잠긴 화각은 흐리게 + 작은 자물쇠. 그 칸에 멈추면 렌즈는 그대로 두고 Pro 시트를 엶.
+  - 필름 시트: Pro 필름도 실제 샘플 썸네일은 그대로 보여 주고 오른쪽 위에 자물쇠만. 좌우 스와이프·화살표 순환은 쓸 수 있는 필름만.
+  - 편집기 진입점(상단 tune, 필름 플레이트 길게, '이 필름 편집', 새 필터) → Pro 시트.
+  - Pro 시트: 밀착 인화지 문법(반경 0, 헤어라인, Mono 표), 왜 열렸는지 한 줄(신호색), 스토어가 준 현지 가격, 테두리만 있는 구매 버튼, 구매 복원, '나중에'. **사용자가 누를 때만** 열리고 자동 팝업·카운트다운·할인 연출·반복 알림 없음.
+  - 설정 > Pro: 상태, Pro 보기, 구매 복원(+ 디버그 강제 열기).
+- **`d81b255` 성능 안전장치**
+  - 저장 기본값 **긴 변 4096px**(약 12.6MP). '원본'·2048은 누구나(무료 포함) 설정에서 고를 수 있음 — 성능·안전 옵션이라 Pro로 팔지 않음.
+  - JPEG을 DCT 단계에서 1/2·1/4·1/8로 **축소 디코드**(저장 크기를 해치지 않는 만큼만, 50MP→4096은 1/2). 원본 저장이어도 **디코드 예산 52MP**를 넘지 않게(200MP 센서는 1/2).
+  - 방향 보정(회전 복사)을 크롭·리사이즈 **뒤**로 옮겨 큰 사본을 없앰. 연사해도 현상은 **한 번에 하나씩**(`SerialQueue`), 원본 바이트는 `TransferableTypedData`로 복사 없이 아이솔레이트에 넘김.
+- **`700bd37` 아이콘·iOS 문구** — 안드로이드 적응형 아이콘(`mipmap-anydpi-v26`, 전경·배경 #141413·모노크롬, `tool/make_adaptive_icon.py`), iOS `en.lproj`·`ko.lproj` `InfoPlist.strings`(권한 문구 영·한, Xcode 프로젝트에 등록), CREDITS의 낡은 'Flutter 기본 아이콘' 줄 정정.
+- **`079513e` 릴리스 서명 배선 + 스토어 문서** — `android/key.properties`가 있으면 업로드 키, 없으면 디버그 키(경고). **키는 만들지 않음**(보관 위치는 대표님 결정). `store/`에 RELEASE·개인정보처리방침(ko+en, 연락처 TODO)·등록정보(ko/en)·데이터 보안·콘텐츠 등급.
+- **`21171c7` 스크린샷** — 무료/Pro 화면 5장 추가, 기존 화면 갱신. 정보 스트립의 펼침 아이콘을 스펙의 FcIcon으로(Material 아이콘이 하네스에서 빈 네모로 나오던 것).
+- 이 문서 커밋에서 pubspec **0.5.0+6**, 설정 버전 표시 0.5.0.
+- 확인: `flutter analyze` 문제 없음, **테스트 134개 통과**(+37), 스크린샷 하네스 16개 통과. `flutter build appbundle --release`(63.1MB), `flutter build apk --release --split-per-abi`(arm64 24.9MB → `dist/primelens-0.5.0-arm64.apk`, 디버그 키 서명) 성공.
+
 ## 3. 시장조사 요약 (`research/market-2026-11.md`, 2026-11-22)
 
 리브랜드 전에 작성해서 문서 안에서는 "포칼캠"으로 부릅니다.
@@ -115,25 +139,39 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 | 결정 | 내용 | 이유 |
 |---|---|---|
 | 상표 안전한 이름 | 필터·앱 이름은 자체 명칭만 씁니다(스탠다드·크롬·비비드·네거·시네·모노·포지티브·네거티브·하드 모노; 영어 Standard … Hard Mono). 특정 필름·카메라 브랜드명은 앱 UI·패키지에 쓰지 않습니다. 테스트가 arb·패키지 설정을 검사합니다. | 첫 브리프 조건, 시장조사 리스크 |
-| 셔터음 항상 켬 | 끄기 옵션이 없습니다. 대신 v0.4.0에서 기본 카메라보다 작은 자체 합성음으로 바꿨습니다. | 국내 촬영음 권고(TTA) 관례 + 스토어 출시. 크기는 대표님 피드백 |
+| 셔터음: 앱 끄기 옵션 없음, 시스템을 따름 | 앱 설정에 끄기 옵션은 없지만 시스템 효과음 스트림(iOS ambient)이라 무음·진동 모드에서는 소리가 안 날 수 있습니다. v0.5.0부터 설정 문구도 그렇게 씁니다. 크기는 v0.4.0에서 기본 카메라보다 작게. | 문구와 동작 일치. 국내 강제 촬영음 여부는 아래 '대표님 결정 필요' |
 | 핀치 줌 없음 | 화각 링으로만 바꿉니다(단렌즈 컨셉). 24/28mm는 폰이 초광각을 허용할 때만 실제로 넓어집니다. | 컨셉 일관성("렌즈를 고른다") |
 | 글로벌 ko/en | 기기 언어가 ko면 한국어, 그 밖은 영어. 화각 별칭은 두 언어 모두 영문입니다. | 리브랜드와 함께 해외 출시 대비 |
 | 단렌즈 브랜딩 | Prime Lens Camera, 화각 별칭 Street/Snap/Story/Eye/Portrait | 기능(화각 선택)을 이름 자체로 전달 |
-| 1회 구매 | 구독·광고 없음 | 시장조사(구독 불만 1위, KR 1회 구매 관행) |
+| 무료 + 1회 구매 Pro (v0.5.0, 대표님 결정) | 구독·광고 없음. 상품 `primelens_pro` | 시장조사(구독 불만 1위, KR 1회 구매 관행) |
+| 무료 범위 | **35mm Story + 필름 4칸**(스탠다드 + 크롬·네거·모노). Pro: 24·28·50·75mm, 비비드·시네·포지티브·네거티브·하드 모노, 필터 편집기·내 필터 | 시장조사 '35mm와 필름 3종은 평생 무료'. 스탠다드(무보정)는 필름 수에 안 셈. 기본 앱도 35mm까지는 되므로 Pro 가치는 50·75mm와 커스텀 |
+| 가격 | 출시가 **₩3,900 / US $2.99**, 자리 잡으면 ₩6,900~9,900 검토 | 시장조사(롤리즈 ₩3,900, KR 유료 감성 카메라 ₩1,100~4,400) |
+| 원본 해상도는 무료 | 저장 해상도(원본/4096/2048)는 누구나. 기본 4096 | 성능·안전 옵션을 유료로 막으면 다크 패턴처럼 보임 |
+| 부드러운 Pro 안내 | 잠긴 것을 직접 눌렀을 때와 설정에서만 시트. 자동 팝업·타이머·할인 연출 없음 | 시장조사 불만 1위가 유료 벽 |
 | 라이선스 안전 자산 | 서체 IBM Plex(OFL), 셔터음 자체 합성, 샘플 사진 CC0만. `CREDITS.md`와 앱 라이선스 화면에 기록 | 스토어 출시 리스크 제거 |
+
+## 4-1. 대표님 결정 필요 (정책·계정)
+
+1. **국내 셔터음 정책 (TTA 표준)**: TTA 표준 **TTAK.KO-06.0063/R2 '휴대폰 카메라 촬영음'**(2004 제정, 2013·2023-06-30 개정)은 촬영 시 **60~68dBA**, **무음 모드에서도** 소리를 내도록 권고합니다(2013 개정으로 카메라 앱의 저장 시점도 포함). 법적 강제력은 없는 업계 자율 표준이고 주로 단말 제조사·이통사가 지킵니다(연합뉴스 팩트체크 2026-07-24). 지금 앱은 시스템 음량·무음 모드를 따르고, v0.4.0에서 대표님 요청으로 기본 카메라보다 약 8dB 작게 만들어서 60dBA에 못 미칠 수 있습니다. 선택지: (a) 지금처럼 유지(설정 문구는 v0.5.0에서 정직하게 고침) / (b) 한국 지역에서만 무음 모드에서도 울리고 크기도 표준 범위로(기기별로 막힐 수 있음) / (c) 법무 확인 후 결정.
+2. **문의 이메일**: 개인정보처리방침·스토어 등록정보에 들어갈 공개 연락처 (`store/privacy-policy.md`의 `TODO-CONTACT@example.com`).
+3. **업로드 키 보관 위치**: 키 생성은 보관 위치가 정해진 뒤에(`store/RELEASE.md` 1장). 저장소·채팅에는 넣지 않습니다.
+4. **Play Console**: 개발자 계정 종류(개인이면 비공개 테스트 12명×14일 필수), 인앱 상품 `primelens_pro` 생성과 가격(₩3,900 / $2.99) 확정, 라이선스 테스터 지정.
+5. **개인정보처리방침 공개 URL**: GitHub Pages(저장소는 비공개라 별도 공개 저장소 필요) 또는 회사 웹사이트.
 
 ## 5. 알려진 한계
 
 - **실기기 테스트 0회**: 이 작업 박스는 KVM(가상화)이 고장 나 에뮬레이터도 띄우지 못했습니다.
-  - 확인한 것: 단위·위젯 테스트 97개, 정적 분석, 위젯 트리 렌더링 스크린샷까지.
+  - 확인한 것: 단위·위젯 테스트 134개(v0.5.0), 정적 분석, 위젯 트리 렌더링 스크린샷, 릴리스 AAB/APK 빌드까지.
+  - **결제는 실제 스토어에서 한 번도 시험하지 못했습니다**(Play Console 상품·라이선스 테스터 필요). 가짜 스토어 단위 테스트로만 흐름을 확인.
   - 확인 못 한 것: 카메라 권한, 렌즈 전환, 줌, 촬영, 갤러리 저장, 볼륨 키, **셔터음 실제 크기**.
 - **iOS 미빌드**: 맥 + Xcode가 필요합니다. Swift 코드(렌즈 감지·셔터음)는 작성만 했습니다.
 - **볼륨 키 셔터**: v0.4.x(PR #1)에서 안드로이드 네이티브 처리로 바꿨지만 실기기에서는 아직 확인하지 못했습니다(제조사별 키 가로채기 동작 확인 필요).
 - **CI**: APK 빌드 워크플로는 별도 브랜치(`build/prime-lens-apk`)에 있고 아직 머지 전이라, 지금은 빌드를 로컬에서 합니다.
-- **서명**: 릴리스 APK가 아직 **디버그 키로 서명**됩니다. 스토어용 업로드 키를 만들어 `key.properties`로 연결해야 하고, 키는 저장소에 넣지 않습니다.
+- **서명**: `key.properties` 배선은 v0.5.0에서 끝났지만 키가 없어서 릴리스 빌드는 아직 **디버그 키로 서명**됩니다(Play 업로드 불가). 키는 저장소에 넣지 않습니다.
+- **결제 검증**: 서버 영수증 검증이 없어(클라이언트 전용) 루팅·변조 기기에서는 우회될 수 있습니다. 가격대를 생각해 출시 때는 받아들이고, 필요하면 나중에 서버 검증을 붙입니다.
 - **기타**
   - 라이브 프리뷰 필터는 근사치이고, 정확한 결과는 편집기와 저장본에서 보입니다.
-  - 원본 해상도 현상은 순수 Dart라 수 초 걸립니다.
+  - 현상은 순수 Dart라 수 초 걸립니다. v0.5.0부터 기본 4096px + 축소 디코드로 줄였지만 실기기 시간은 미측정입니다. '원본'은 여전히 느립니다.
   - 75mm는 망원이 없는 폰에서 크롭이라 화질이 떨어집니다.
   - 자동 감지는 제조사가 Camera2에 물리 카메라를 공개해야 동작합니다.
   - 전면 카메라는 좌우 반전 없이 저장합니다.
@@ -142,9 +180,9 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 
 1. **실기기 검증**: 갤럭시 S·Z, 픽셀, 샤오미에서 화각 실측, 렌즈 전환, 셔터 지연, 셔터음·진동, 네이티브 볼륨 키 셔터, 저장 실패 시 다시 시도 동작을 확인합니다.
 2. 75mm 화질: 고해상 센서 모드를 쓰고, 저장 해상도를 표시하고, 망원이 없는 폰에서는 안내합니다.
-3. 스플래시 화면, **업로드 서명 키**, Play 스토어 등록 자료. 앱 아이콘·피처 그래픽은 PR #1에서 `design/brand/`에 들어왔고, 스크린샷은 `screenshots/` 기반입니다.
+3. ~~1회 구매 Pro와 무료 범위~~, ~~스토어 문서~~, ~~적응형 아이콘~~, ~~서명 배선~~ → v0.5.0 (PR 대기). 남은 것: **업로드 키 생성**(보관 위치 결정 후), Play Console 앱·인앱 상품 등록, 라이선스 테스터 결제 시험, **실기기 스크린샷**, 스플래시 화면.
 3-1. CI 브랜치 `build/prime-lens-apk` 리뷰 후 머지 여부를 결정합니다(서명 키는 GitHub Secrets로).
-4. 1회 구매 Pro 결제(Play Billing)와 무료 범위 구현.
+4. 위 '4-1. 대표님 결정 필요' 다섯 가지.
 5. 프리뷰 GPU 셰이더화(FragmentProgram), 현상 네이티브/GPU 가속.
 6. 필터 레시피 공유(코드·QR), 3D LUT 가져오기.
 7. iOS 빌드는 안드로이드 반응을 보고 결정합니다.
@@ -152,5 +190,5 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ## 7. 저장소 안내
 
 - `README.md` — 기능·빌드 방법·스크린샷 / `CHANGELOG.md` — 버전별 변경 / `CREDITS.md` — 외부 자료 출처·라이선스
-- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사
+- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사 / `store/` — 출시 절차(RELEASE)·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급
 - APK는 저장소에 넣지 않습니다(`dist/`는 무시). 빌드: `flutter build apk --release --split-per-abi`

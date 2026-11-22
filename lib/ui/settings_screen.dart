@@ -11,7 +11,7 @@ import 'theme/fc_tokens.dart';
 import 'widgets/fc_controls.dart';
 import 'widgets/ruler_slider.dart';
 
-const kAppVersion = '0.4.0';
+const kAppVersion = '0.5.0';
 
 /// 설정 (스펙 5.5): 섹션 머리, 사각 토글, 드롭다운 시트, 눈금자 슬라이더.
 class SettingsScreen extends StatefulWidget {
