@@ -1,0 +1,17 @@
+Prime Lens Camera — film picker sample photographs
+
+All four photographs are dedicated to the public domain under
+Creative Commons CC0 1.0 Universal (no rights reserved):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+They were downscaled, center-cropped to 3:4 and rendered with each
+built-in film by the app's own pipeline (tool/render_samples.dart).
+
+street    — "Teakle Alley Baltimore" by Elliott R. Plack
+            https://commons.wikimedia.org/wiki/File:Teakle_Alley_Baltimore.jpg
+landscape — "Bear Lake, August 2024" by AutumnNY
+            https://commons.wikimedia.org/wiki/File:Bear_Lake,_August_2024.jpg
+food      — "Healthy Breakfast 1 (Unsplash)" by Carissa Gan (carissagan)
+            https://commons.wikimedia.org/wiki/File:Healthy_Breakfast_1_(Unsplash).jpg
+people    — "Vegetable Seller 3" by Wilfredor
+            https://commons.wikimedia.org/wiki/File:Vegetable_Seller_3.jpg

@@ -1,12 +1,39 @@
-# 포칼캠 (FocalCam) — v0.4.0
+# Prime Lens Camera — v0.4.0
 
 화각(24·28·35·50·75mm)을 골라 찍고, 필름 느낌 필터를 직접 만들어 쓰는 안드로이드 카메라 앱입니다. Flutter로 만들었습니다.
 
-- 패키지: `com.aac.focalcam`
+- 패키지: `com.aac.primelens` (iOS 번들 id 동일, 앱 이름 `Prime Lens Camera`)
+- 저장소 폴더·Dart 패키지 이름은 그대로 `focal_cam` (내부 이름만, 화면·패키지 id에는 안 나옴)
 - 최소 안드로이드: 7.0 (API 24)
-- 화면: 세로 고정, 한국어. v0.3.0부터 디자인팀 "기계식 바디" UI (`design/DESIGN_SPEC.md`)
+- 화면: 세로 고정, **한국어 / 영어** (기기 언어가 한국어면 한국어, 그 밖은 영어). v0.3.0부터 디자인팀 "기계식 바디" UI (`design/DESIGN_SPEC.md`)
 
-## v0.4.0 — 셔터음 줄이기
+## v0.4.0 — Prime Lens Camera · 화각 별칭 · 실제 샘플 사진 · 셔터음
+
+| 촬영 (35mm Story · 크롬) | 필름 선택 (거리 샘플) | 필름 선택 (영어 · 풍경 샘플) | 편집기 |
+|---|---|---|---|
+| ![](screenshots/main_35mm_chrome_s26ultra.png) | ![](screenshots/film_select_sheet.png) | ![](screenshots/film_select_sheet_landscape_en.png) | ![](screenshots/editor_positive.png) |
+
+### 이름 바꾸기 + 영어
+- 앱 이름 **Prime Lens Camera** — 안드로이드 `android:label`, iOS `CFBundleDisplayName`, 상단 각인 `PRIME LENS`, 설정의 앱 정보·라이선스 화면.
+- 패키지 id **`com.aac.primelens`** (안드로이드 `applicationId`/`namespace`, Kotlin 패키지, iOS `PRODUCT_BUNDLE_IDENTIFIER`, 네이티브 채널 `com.aac.primelens/device`). **id가 바뀌었으므로 기존 포칼캠(`com.aac.focalcam`)과는 다른 앱으로 설치됩니다** — 예전 앱은 따로 지워 주세요.
+- 갤러리 앨범 **`Prime Lens`**, EXIF `Software=Prime Lens Camera`, 설명 `Prime Lens Camera 75mm (target 75mm) lens=tele …`, 파일 이름 `PL_20261122_140301_chrome.jpg` (예전 `FC_` 파일도 날짜를 읽음).
+- 공유할 때 문구 `Prime Lens Camera · 35mm Story · 크롬`이 함께 갑니다.
+- **다국어(arb)**: `lib/l10n/app_ko.arb`·`app_en.arb` (195개 문구, `tool/gen_arb.py`로 생성 → `flutter gen-l10n`). 기기 언어 목록의 첫 번째가 `ko`면 한국어, 아니면 영어. 내장 필름 이름·설명, 렌즈 종류, 보정 출처, 컬러 필터, TalkBack 문구까지 바뀝니다 (영어 필름 이름: Standard, Chrome, Vivid, Nega, Cine, Mono, Positive, Negative, Hard Mono).
+
+### 화각 별칭
+- **24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait** — 화각 링의 숫자 아래와 LCD 정보 스트립의 `mm` 뒤에 각인 스타일(IBM Plex Mono 10, 대문자, 자간)로 표시. 링: 선택 값은 `machined`, 나머지는 `dim`. 스트립: `mute`.
+- 링 높이 60 → 64dp (눈금 10–20 · 숫자 중심 34 · 별칭 중심 54). 최대 광각 주황 점은 별칭 왼쪽으로 옮겼습니다 (`•STREET`).
+- TalkBack: `35밀리미터 Story`. 별칭은 한국어·영어 모두 영문 그대로.
+
+### 필름 선택 시트 — 실제 사진 샘플
+- 각 필름 칸에 **실제 사진을 그 필름으로 현상한 썸네일**이 나옵니다. 장면 칩 `거리 · 풍경 · 음식 · 사람 | 내 사진`을 탭하거나 **썸네일을 좌우로 밀어** 장면을 바꿉니다 (이번 실행 동안 마지막 장면 기억). `내 사진`은 마지막으로 찍은 사진 — 아직 없으면 비활성.
+- 사진 4장은 모두 **Wikimedia Commons CC0(퍼블릭 도메인)** — 출처·작가·URL은 `CREDITS.md`, 앱의 "오픈소스 라이선스"(`assets/samples/SOURCES.txt`).
+- 내장 필름 9종 × 장면 4개 = 36장을 **앱의 현상 파이프라인 그대로** 미리 렌더(`tool/render_samples.sh` → `tool/render_samples.dart` + ffmpeg libwebp, 270×360 WebP 품질 80). 테스트가 원본 사진에서 다시 렌더해 에셋과 비교합니다(WebP 손실분만 차이, 9종 중 자기 필름과 가장 가까움).
+- 내 필터(커스텀)는 같은 장면의 원본 WebP를 디코드해 **그 자리에서 현상**합니다.
+- 편집기의 기본 미리보기도 합성 그림 대신 거리 샘플 사진(675×900)을 씁니다.
+- 추가 용량: 샘플 에셋 41개 합계 **약 1.24MB** (APK 증가분 거의 그대로).
+
+### 셔터음 줄이기
 
 - 대표님 피드백: 셔터음이 기본 카메라보다 크다 → 시스템 강제 음량인 `MediaActionSound` 대신 **앱에 넣은 부드러운 기계식 셔터음**(`assets/sounds/shutter.wav`, 160ms)으로 교체.
 - 음원은 **직접 합성**(`tool/synth_shutter.py`)이라 라이선스 문제 없음 (`CREDITS.md`). 열림·닫힘 두 번의 작은 딸깍 + 낮은 '툭'.
@@ -22,17 +49,17 @@
 |---|---|---|---|
 | ![](screenshots/main_35mm_chrome_s26ultra.png) | ![](screenshots/film_select_sheet.png) | ![](screenshots/editor_positive.png) | ![](screenshots/main_75mm_hardmono_flip8_crop.png) |
 
-- **촬영 화면**: 상단 바(플래시 `OFF/AUTO/ON`·격자·`FOCALCAM` 각인·편집·설정) → 3:4 뷰파인더 → **LCD 정보 스트립**(`35 mm  광각 ×1.5  크롭 ×1.47 … No. 07`) → **화각 링** → **필름 플레이트** → 셔터 데크. 남는 세로 공간은 위 1 : 아래 2 로 나눠 셔터가 엄지 쪽으로 내려갑니다.
-- **화각 링**: 렌즈 경통 눈금처럼 손가락을 1:1로 따라오고, 값 칸을 지날 때마다 딸깍(`selectionClick`), 손을 떼면 100ms easeOut 스냅. 한 번에 최대 2칸, 숫자 탭으로도 이동. 최대 광각에 걸리면 숫자 아래 주황 점. **전면 카메라에서는 38%로 흐려지고 조작 불가.** 핀치 줌 없음.
+- **촬영 화면**: 상단 바(플래시 `OFF/AUTO/ON`·격자·`PRIME LENS` 각인·편집·설정) → 3:4 뷰파인더 → **LCD 정보 스트립**(`35 mm  광각 ×1.5  크롭 ×1.47 … No. 07`) → **화각 링** → **필름 플레이트** → 셔터 데크. 남는 세로 공간은 위 1 : 아래 2 로 나눠 셔터가 엄지 쪽으로 내려갑니다.
+- **화각 링**: 숫자 아래 별칭(`STREET·SNAP·STORY·EYE·PORTRAIT`, v0.4.0). 렌즈 경통 눈금처럼 손가락을 1:1로 따라오고, 값 칸을 지날 때마다 딸깍(`selectionClick`), 손을 떼면 100ms easeOut 스냅. 한 번에 최대 2칸, 숫자 탭으로도 이동. 최대 광각에 걸리면 별칭 왼쪽에 주황 점. **전면 카메라에서는 38%로 흐려지고 조작 불가.** 핀치 줌 없음.
 - **필름 플레이트**: 탭 → 밀착 인화지 시트, 길게 → 편집기, `‹ ›`와 **뷰파인더 좌우 스와이프**로 필름 순환. 내 필터에는 `내` 태그.
-- **필름 선택 시트**: 화면의 66.5%, 4열 3:4 밀착 썸네일 + 프레임 번호 `01…`, 선택 칸 주황 2dp 테두리, 점선 `+ 새 필터` 칸. 썸네일은 **최근 사진(없으면 내장 샘플)을 줄여 필름별로 실제 현상해 캐시**한 정지 이미지입니다.
+- **필름 선택 시트**: 화면의 66.5%, 4열 3:4 밀착 썸네일 + 프레임 번호 `01…`, 선택 칸 주황 2dp 테두리, 점선 `+ 새 필터` 칸. 썸네일은 v0.4.0부터 **CC0 실제 사진 샘플(거리·풍경·음식·사람)을 필름별로 미리 현상한 것**이고, `내 사진`을 고르면 최근 사진을 줄여 필름별로 현상해 캐시합니다.
 - **셔터**: 링 74 / 원판 62 / 가공선 48. 누르면 58dp로 눌리며 `lightImpact`, 떼는 순간 `heavyImpact` + **셔터음(항상 켬, 끄기 옵션 없음, v0.4.0부터 부드러운 자체 음원)** + 60ms 블랙아웃. 실패하면 진동 + `저장 실패`. 오늘 찍은 장수 카운터 `No. 07`(자정 초기화, 100장부터 `99+`).
 - **볼륨 키 셔터**: 볼륨 업/다운 = 셔터 (설정에서 끔). 이벤트가 안 오는 기기에서는 그냥 볼륨이 바뀌는 것으로 끝납니다(오류 없음).
 - **뷰파인더 오버레이**: 프레임 라인 코너, 3분할 격자 + 중앙 십자, 주황 초점 표시 + `AE·AF`, 크롭 시 바깥 55% 가림 + 주황 프레임 + `저장 영역 ×1.47`.
 - **편집기**: `기본·톤·질감·흑백·컬러` 5개 탭, Material 슬라이더 대신 **눈금자 슬라이더**(가로 드래그만, 탭 점프 없음, 0.1칸마다 딸깍, 0을 지날 때 더 강하게, 더블탭 = 시작점 값). 시작점 드롭다운, 상단 `초기화`(확인), 저장 시 상단 정보 띠, 저장 안 한 변경이 있으면 나가기 확인.
 - **갤러리**: 상단 `07 / 30`, 하단 데이터 각인 `35mm  크롬  2026.11.22  14:03` + 공유, 탭으로 띠 숨김, 두 손가락 확대.
 - **설정**: 섹션 머리 + 사각 토글 + 아래에서 올라오는 선택 시트. 새 항목: 프레임 라인 코너, 볼륨 키로 촬영, 햅틱, 셔터음(항상 켬 표시), 오픈소스 라이선스(서체 OFL).
-- **촬영 정보 기록**: 저장 JPEG의 EXIF에 `FocalLengthIn35mmFilm`, `ImageDescription`·`UserComment`(`FocalCam 75mm (target 75mm) lens=tele x1.47 crop=1.00 film=hardmono`), `Software=FocalCam`을 쓰고(원본 EXIF는 유지, 방향·크기·썸네일만 결과에 맞게 수정), 앱 안에도 사진별 JSON 색인(화각·렌즈·필름·시각)을 둡니다.
+- **촬영 정보 기록**: 저장 JPEG의 EXIF에 `FocalLengthIn35mmFilm`, `ImageDescription`·`UserComment`(`Prime Lens Camera 75mm (target 75mm) lens=tele x1.47 crop=1.00 film=hardmono`), `Software=Prime Lens Camera`을 쓰고(원본 EXIF는 유지, 방향·크기·썸네일만 결과에 맞게 수정), 앱 안에도 사진별 JSON 색인(화각·렌즈·필름·시각)을 둡니다.
 - **서체**: IBM Plex Sans KR / IBM Plex Mono (SIL OFL 1.1), 원본 파일 그대로(서브셋·수정 없음) Regular + SemiBold 2개 굵기만 넣었습니다(Medium 자리는 Regular). Mono에 없는 한글은 Sans KR로 대체. 라이선스 원문은 `assets/fonts/OFL-*.txt`, 앱의 "오픈소스 라이선스"에 표시.
 - **아이콘**: Material 아이콘 대신 목업의 24 그리드 각진 선(1.5dp, square cap) 경로를 `CustomPainter`로 그립니다 (`lib/ui/theme/fc_icons.dart`).
 
@@ -71,7 +98,7 @@
 ### 4. 촬영과 저장
 - 라이브 프리뷰: 색 행렬(`ColorFilter.matrix`) + 그레인·비네팅 오버레이로 근사합니다.
 - 촬영 후: 원본 해상도 JPEG를 **별도 아이솔레이트**에서 현상합니다 (방향 보정 → 화각 크롭 → 리사이즈 → 색 행렬 → 톤 커브 → 클래리티 → 그레인 → 비네팅).
-- 결과는 앱 폴더와 **갤러리의 '포칼캠' 앨범**에 저장되고, 왼쪽 아래 썸네일로 최근 사진(최대 30장)을 볼 수 있습니다.
+- 결과는 앱 폴더와 **갤러리의 'Prime Lens' 앨범**에 저장되고, 왼쪽 아래 썸네일로 최근 사진(최대 30장)을 볼 수 있습니다.
 - 기타: 탭 초점/노출, 플래시(끔/자동/켬), 3분할 그리드, 전·후면 전환, 저장 해상도(원본/4096/2048), JPEG 품질.
 
 ## 기기별 화각 보정 (v0.2.0)
@@ -85,7 +112,7 @@
 설정 화면의 "기기 렌즈 정보"에서 감지된 기종, 보정 출처, 렌즈별 환산값, 화각별로 쓰일 렌즈와 디지털 배율, 자동 감지 원본값(초점거리·센서 크기)을 볼 수 있습니다.
 
 ### 자동 감지 방식
-- **안드로이드** (`android/app/src/main/kotlin/com/aac/focalcam/MainActivity.kt`, 채널 `com.aac.focalcam/device`)
+- **안드로이드** (`android/app/src/main/kotlin/com/aac/primelens/MainActivity.kt`, 채널 `com.aac.primelens/device`)
   - `Build.MODEL` 모델 코드, Camera2 `LENS_INFO_AVAILABLE_FOCAL_LENGTHS`, `SENSOR_INFO_PHYSICAL_SIZE`, `SENSOR_INFO_PIXEL_ARRAY_SIZE`, `SENSOR_INFO_ACTIVE_ARRAY_SIZE`, `CONTROL_ZOOM_RATIO_RANGE`를 읽습니다.
   - 논리 멀티카메라(`LOGICAL_MULTI_CAMERA`)면 `physicalCameraIds`의 물리 카메라도 각각 읽습니다 (제조사가 공개한 경우만).
   - 환산식: `환산 = 초점거리 × 43.27 ÷ 유효 센서 대각선`, 여기서 유효 센서 = 물리 크기 × (active array ÷ pixel array). 광각 대비 0.8배 미만은 초광각, 1.5배 초과는 망원으로 분류합니다.
@@ -183,9 +210,9 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 ```
 
 완성본은 `dist/`에 있습니다.
-- `dist/focalcam-0.4.0-arm64.apk` (약 22MB): 요즘 안드로이드 폰은 대부분 이것
-- `dist/focalcam-0.4.0-universal.apk` (약 59MB): 어떤 폰이든 설치되는 범용
-- (이전 버전 `focalcam-0.3.0-*.apk`도 비교용으로 남겨 둠)
+- `dist/primelens-0.4.0-arm64.apk` (약 24.0MB): 요즘 안드로이드 폰은 대부분 이것
+- `dist/primelens-0.4.0-universal.apk` (약 61.8MB): 어떤 폰이든 설치되는 범용
+- 패키지 id가 `com.aac.primelens`로 바뀌어 예전 포칼캠 위에 덮어 설치되지 않고 **새 앱으로 따로 설치**됩니다. 예전 `focalcam-*.apk`는 정리했습니다.
 
 (0.2.0보다 약 2MB 커진 건 번들 서체 때문입니다. Sans KR 2개 굵기 ≈ 5.6MB, 압축 후 약 2MB.)
 
@@ -197,10 +224,11 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 이 박스는 KVM(가상화)이 고장나 있어 에뮬레이터가 부팅되지 않습니다. 그래서 `screenshot_test/`에서 실제 위젯 트리를 그대로 렌더링해 PNG로 저장합니다(360×800dp @3x = 1080×2400, 목업과 같은 크기·같은 CC0 사진). 카메라 화면은 실제 카메라 대신 사진을 프리뷰로 넣습니다(`CameraScreen(demoPreview: ...)`). 필름 썸네일과 편집기 미리보기는 실제 현상 파이프라인 결과입니다.
 
 - `screenshots/main_35mm_chrome_s26ultra.png` — 목업 01 대응 (초점 표시 포함)
-- `screenshots/film_select_sheet.png` — 목업 02 대응
-- `screenshots/editor_positive.png` — 목업 03 대응
+- `screenshots/film_select_sheet.png` — 목업 02 대응 (v0.4.0: 거리 샘플 사진)
+- `screenshots/editor_positive.png` — 목업 03 대응 (v0.4.0: 번들 거리 샘플)
 - `screenshots/main_75mm_hardmono_flip8_crop.png` — 목업 04 대응 (최대 줌 2배 기기 → 크롭)
-- `screenshots/main_75mm_hardmono_s26ultra.png`, `main_24mm_positive_unknown_limited.png`, `settings.png`, `filters_contact_sheet.png`
+- `screenshots/main_75mm_hardmono_s26ultra.png`, `main_24mm_positive_unknown_limited.png` (최대 광각 점 `•STREET`), `settings.png`, `filters_contact_sheet.png`
+- v0.4.0 추가: `film_select_sheet_food.png`, `film_select_sheet_mine.png` (내 사진), `film_select_sheet_landscape_en.png`·`main_50mm_vivid_s26ultra_en.png` (영어)
 
 ## 한계 (MVP)
 

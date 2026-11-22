@@ -2,6 +2,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 
 class RulerSlider extends StatefulWidget {
@@ -164,7 +165,10 @@ class _RulerSliderState extends State<RulerSlider> {
   }
 
   String _semantic(double v) {
-    final t = _text(v).replaceAll('+', '플러스 ').replaceAll('−', '마이너스 ');
+    final l = l10n(context);
+    final t = _text(v)
+        .replaceAll('+', '${l.plus} ')
+        .replaceAll('−', '${l.minus} ');
     return t;
   }
 

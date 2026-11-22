@@ -1,4 +1,4 @@
-// 포칼캠 디자인 토큰 — design/DESIGN_SPEC.md 2~3장, 7~8장.
+// Prime Lens Camera 디자인 토큰 — design/DESIGN_SPEC.md 2~3장, 7~8장.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 

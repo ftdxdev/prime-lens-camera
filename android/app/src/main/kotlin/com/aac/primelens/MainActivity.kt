@@ -1,4 +1,4 @@
-package com.aac.focalcam
+package com.aac.primelens
 
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
@@ -18,7 +18,7 @@ import io.flutter.plugin.common.MethodChannel
  * 35mm 환산 계산은 테스트하기 쉽도록 Dart(lib/core/calibration.dart)에서 한다.
  */
 class MainActivity : FlutterActivity() {
-    private val channel = "com.aac.focalcam/device"
+    private val channel = "com.aac.primelens/device"
 
     /**
      * 셔터음: 앱에 넣은 부드러운 합성 음원(assets/sounds/shutter.wav, 직접 합성 → CREDITS.md)을

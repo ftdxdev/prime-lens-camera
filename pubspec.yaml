@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.4.0+4
+version: 0.4.0+5
 
 environment:
   sdk: ^3.14.0
@@ -42,6 +42,9 @@ dependencies:
   gal: ^3.0.1
   image_picker: ^1.2.4
   share_plus: ^13.3.1
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -63,6 +66,8 @@ flutter:
     - assets/fonts/OFL-IBMPlexSansKR.txt
     - assets/fonts/OFL-IBMPlexMono.txt
     - assets/sounds/shutter.wav
+    # 필름 선택 샘플 (CC0, tool/render_samples.sh 로 생성)
+    - assets/samples/
 
   # IBM Plex (SIL OFL 1.1) 원본 파일 그대로 (서브셋·수정 없음). 용량 때문에 2개 굵기만:
   # Regular 를 400/500 에, SemiBold 를 600/700 에 매핑.
@@ -92,6 +97,7 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  generate: true
 
   # To add assets to your application, add an assets section, like this:
   # assets:

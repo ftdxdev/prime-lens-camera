@@ -3,6 +3,7 @@ import 'package:focal_cam/core/film_params.dart';
 import 'package:focal_cam/core/presets.dart';
 import 'package:focal_cam/data/app_state.dart';
 import 'package:focal_cam/ui/film_sheet.dart';
+import 'package:focal_cam/ui/samples.dart';
 import 'package:focal_cam/ui/theme/fc_tokens.dart';
 import 'package:focal_cam/ui/thumbs.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,13 +28,20 @@ void main() {
     cache = ThumbCache.test();
   });
 
-  Future<Map<String, Object>> pump(WidgetTester t) async {
+  Future<Map<String, Object>> pump(
+    WidgetTester t, {
+    SampleScene scene = SampleScene.mine,
+  }) async {
     final events = <String, Object>{};
     await t.binding.setSurfaceSize(const Size(360, 800));
     // 썸네일은 실제 현상 파이프라인으로 미리 만든다 (작은 샘플).
     await t.runAsync(() async {
       cache.demoSource = loadRgba(null, longEdge: 64, portrait34: true);
-      await cache.ensure(null, s.allPresets);
+      await cache.ensure(
+        null,
+        scene.isSample ? [s.allPresets.last] : s.allPresets,
+        scene: scene,
+      );
     });
     await t.pumpWidget(
       MaterialApp(
@@ -46,6 +54,7 @@ void main() {
               child: FilmSheet(
                 state: s,
                 cache: cache,
+                initialScene: scene,
                 onSelect: (p) {
                   events['select'] = p.id;
                   s.select(p.id);
@@ -92,7 +101,107 @@ void main() {
     expect(a.width, closeTo((360 - 32 - 18) / 4, 0.01));
     expect(e.left, closeTo(a.left, 0.01));
     expect(e.top, greaterThan(a.bottom - 1));
-    expect(find.byType(RawImage), findsNWidgets(10));
+    expect(find.byType(RawImage), findsNWidgets(10)); // 내 사진: 10칸 모두 실시간 현상
+  });
+
+  testWidgets('샘플 장면: 내장 필름은 미리 렌더한 실제 사진, 커스텀은 샘플에서 실시간', (t) async {
+    // 커스텀(c1) 칸은 거리 샘플 원본(번들 WebP)에서 계산
+    await pump(t, scene: SampleScene.street);
+    final assets = t
+        .widgetList<Image>(find.byType(Image))
+        .map((w) => (w.image as AssetImage).assetName)
+        .toList();
+    expect(assets, [
+      for (final p in kBuiltInPresets) 'assets/samples/street_${p.id}.webp',
+    ]);
+    // c1 칸: 에셋이 아니라 실시간 현상 RawImage
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('film_c1')),
+        matching: find.byType(Image),
+      ),
+      findsNothing,
+    );
+    final c1 = t.widget<RawImage>(
+      find.descendant(
+        of: find.byKey(const ValueKey('film_c1')),
+        matching: find.byType(RawImage),
+      ),
+    );
+    expect(c1.image!.width, kSampleThumbW);
+    expect(c1.image!.height, kSampleThumbH);
+    expect(cache.sourceKey, 'asset:street');
+
+    // 장면 칩 탭 → 풍경
+    await t.tap(find.byKey(const ValueKey('scene_landscape')));
+    await t.pump();
+    final first = t.widget<Image>(
+      find.descendant(
+        of: find.byKey(const ValueKey('film_std')),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(
+      (first.image as AssetImage).assetName,
+      'assets/samples/landscape_std.webp',
+    );
+
+    // 썸네일을 왼쪽으로 밀면 다음 장면(음식)
+    await t.fling(
+      find.byKey(const ValueKey('film_vivid')),
+      const Offset(-200, 0),
+      1000,
+    );
+    await t.pumpAndSettle();
+    final f2 = t.widget<Image>(
+      find.descendant(
+        of: find.byKey(const ValueKey('film_std')),
+        matching: find.byType(Image),
+      ),
+    );
+    expect((f2.image as AssetImage).assetName, 'assets/samples/food_std.webp');
+    expect(FilmSheet.lastScene, SampleScene.food);
+    FilmSheet.lastScene = SampleScene.street;
+  });
+
+  testWidgets('내 사진 칩: 최근 사진이 없으면 비활성', (t) async {
+    cache.reset(); // demoSource 없음 + 최근 사진 없음
+    await t.binding.setSurfaceSize(const Size(360, 800));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: fcTheme(),
+        home: Scaffold(
+          body: SizedBox(
+            height: 532,
+            child: FilmSheet(
+              state: s,
+              cache: cache,
+              initialScene: SampleScene.mine,
+              onSelect: (_) {},
+              onEdit: (_) {},
+              onNew: () {},
+              onClose: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    // 내 사진이 없으니 거리 샘플로 시작
+    final first = t.widget<Image>(
+      find.descendant(
+        of: find.byKey(const ValueKey('film_std')),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(
+      (first.image as AssetImage).assetName,
+      'assets/samples/street_std.webp',
+    );
+    await t.tap(find.byKey(const ValueKey('scene_mine')));
+    await t.pump();
+    expect(find.byType(Image), findsNWidgets(9)); // 그대로
+    expect(find.text('내 사진'), findsOneWidget);
   });
 
   testWidgets('선택 칸: signal 2dp 테두리 + 선택 semantics', (t) async {

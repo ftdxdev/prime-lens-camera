@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/fc_icons.dart';
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 
 /// 48×48 히트 영역, 눌림 시 `surface2` 배경(0ms on / 80ms off), 리플 없음.
@@ -197,7 +198,7 @@ class FcMineTag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 2),
     decoration: BoxDecoration(border: Border.all(color: FcColors.line2)),
     child: Text(
-      '내',
+      l10n(context).mineTag,
       style: TextStyle(
         fontFamily: FcText.sans,
         fontSize: 9,
@@ -285,7 +286,7 @@ Future<bool> fcConfirm(
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(c, false),
-                  child: const Text('취소'),
+                  child: Text(l10n(c).cancel),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(c, true),

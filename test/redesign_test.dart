@@ -93,7 +93,8 @@ void main() {
       const ProcessOptions(
         params: FilmParams(),
         cropFactor: 1.5,
-        description: 'FocalCam 75mm (target 75mm) lens=tele film=hardmono',
+        description:
+            'Prime Lens Camera 75mm (target 75mm) lens=tele film=hardmono',
         focal35: 75,
       ),
     );
@@ -151,7 +152,7 @@ void main() {
         ),
         false,
       ),
-      '75밀리미터, 광각 렌즈 3.1배, 크롭 1.47배',
+      '75밀리미터 Portrait, 광각 렌즈 3.1배, 크롭 1.47배',
     );
   });
 

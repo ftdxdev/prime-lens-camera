@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/fc_icons.dart';
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 import 'fc_controls.dart';
 
@@ -24,6 +25,7 @@ class FilmPlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = l10n(context);
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(
         textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
@@ -33,12 +35,16 @@ class FilmPlate extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            FcIconButton(FcIconData.chevronLeft, onTap: onPrev, label: '이전 필름'),
+            FcIconButton(
+              FcIconData.chevronLeft,
+              onTap: onPrev,
+              label: l.prevFilm,
+            ),
             const SizedBox(width: 16),
             Semantics(
               button: true,
-              label: '필름 $name',
-              hint: '두 번 탭하여 필름 목록 열기, 길게 눌러 편집',
+              label: l.filmLabel(name),
+              hint: l.filmPlateHint,
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -103,7 +109,7 @@ class FilmPlate extends StatelessWidget {
             FcIconButton(
               FcIconData.chevronRight,
               onTap: onNext,
-              label: '다음 필름',
+              label: l.nextFilm,
             ),
           ],
         ),

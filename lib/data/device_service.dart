@@ -7,7 +7,7 @@ import '../core/calibration.dart';
 
 /// 기기 정보·카메라 특성을 네이티브(Kotlin/Swift)에서 읽어 보정값을 만든다.
 class DeviceService {
-  static const MethodChannel _ch = MethodChannel('com.aac.focalcam/device');
+  static const MethodChannel _ch = MethodChannel('com.aac.primelens/device');
   static DeviceProfileTable? _table;
 
   static Future<DeviceProfileTable> loadTable() async {

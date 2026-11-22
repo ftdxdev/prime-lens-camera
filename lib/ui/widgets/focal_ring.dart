@@ -1,9 +1,11 @@
 // 화각 링 — 렌즈 경통 거리 눈금처럼 생긴 가로 눈금 링 (스펙 5.1-C).
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 
 class FocalRing extends StatefulWidget {
@@ -28,6 +30,9 @@ class FocalRing extends StatefulWidget {
 
   /// 한 번의 드래그로 움직일 수 있는 최대 칸 수.
   static const maxSteps = 2;
+
+  /// 링 높이: 눈금 10–20 · 숫자 중심 34 · 별칭 중심 54.
+  static const height = 64.0;
 
   @override
   State<FocalRing> createState() => FocalRingState();
@@ -136,11 +141,17 @@ class FocalRingState extends State<FocalRing>
   Widget build(BuildContext context) {
     final i = _selIndex;
     final vals = widget.values;
+    final l = l10n(context);
+    String sem(int mm) {
+      final a = focalAlias(l, mm);
+      return a.isEmpty ? l.mmSem(mm) : '${l.mmSem(mm)} $a';
+    }
+
     return Semantics(
-      label: '화각',
-      value: '${widget.selected}밀리미터',
-      increasedValue: i + 1 < vals.length ? '${vals[i + 1]}밀리미터' : null,
-      decreasedValue: i > 0 ? '${vals[i - 1]}밀리미터' : null,
+      label: l.focalRing,
+      value: sem(widget.selected),
+      increasedValue: i + 1 < vals.length ? sem(vals[i + 1]) : null,
+      decreasedValue: i > 0 ? sem(vals[i - 1]) : null,
       onIncrease: widget.enabled && i + 1 < vals.length
           ? () => _commit(i + 1)
           : null,
@@ -164,9 +175,12 @@ class FocalRingState extends State<FocalRing>
                 onTapUp: (d) => _onTapUp(d, c.maxWidth),
                 child: ExcludeSemantics(
                   child: CustomPaint(
-                    size: Size(c.maxWidth, 60),
+                    size: Size(c.maxWidth, FocalRing.height),
                     painter: _RingPainter(
                       values: vals,
+                      aliases: [
+                        for (final v in vals) focalAlias(l, v).toUpperCase(),
+                      ],
                       pos: _pos,
                       spacing: widget.spacing,
                       limitedIndex: widget.limitedValue == null
@@ -188,12 +202,14 @@ class FocalRingState extends State<FocalRing>
 
 class _RingPainter extends CustomPainter {
   final List<int> values;
+  final List<String> aliases;
   final double pos;
   final double spacing;
   final int limitedIndex;
   final TextScaler textScaler;
   _RingPainter({
     required this.values,
+    required this.aliases,
     required this.pos,
     required this.spacing,
     required this.limitedIndex,
@@ -215,7 +231,7 @@ class _RingPainter extends CustomPainter {
           ? (k ~/ 5 == sel ? FcColors.ink : FcColors.mute)
           : FcColors.line2;
       final xx = x.roundToDouble() + 0.5;
-      canvas.drawLine(Offset(xx, 12), Offset(xx, major ? 22 : 17), p);
+      canvas.drawLine(Offset(xx, 10), Offset(xx, major ? 20 : 15), p);
     }
     // 숫자
     for (var i = 0; i < values.length; i++) {
@@ -227,24 +243,49 @@ class _RingPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout();
-      tp.paint(canvas, Offset(x - tp.width / 2, 38 - tp.height / 2));
+      tp.paint(canvas, Offset(x - tp.width / 2, 34 - tp.height / 2));
+      // 별칭 (각인 스타일, 숫자 아래)
+      var aliasHalf = 0.0;
+      final alias = i < aliases.length ? aliases[i] : '';
+      if (alias.isNotEmpty) {
+        final ap = TextPainter(
+          text: TextSpan(
+            text: alias,
+            style: FcText.engrave.copyWith(
+              color: i == sel ? FcColors.machined : FcColors.dim,
+              letterSpacing: 1.2,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: textScaler,
+        )..layout();
+        aliasHalf = ap.width / 2;
+        ap.paint(canvas, Offset(x - ap.width / 2, 54 - ap.height / 2));
+      }
       if (i == limitedIndex) {
+        // 최대 광각 한계: 별칭 왼쪽 signal 점 (별칭 없으면 숫자 아래)
+        final dot = alias.isEmpty
+            ? Offset(x, 54)
+            : Offset(x - aliasHalf - 5, 54);
         canvas.drawRect(
-          Rect.fromCenter(center: Offset(x, 53), width: 2, height: 2),
+          Rect.fromCenter(center: dot, width: 3, height: 3),
           Paint()..color = FcColors.signal,
         );
       }
     }
     // 가운데 고정 인덱스 ▼
     final tri = Path()
-      ..moveTo(cx - 5, 3)
-      ..lineTo(cx + 5, 3)
-      ..lineTo(cx, 9)
+      ..moveTo(cx - 5, 2)
+      ..lineTo(cx + 5, 2)
+      ..lineTo(cx, 8)
       ..close();
     canvas.drawPath(tri, Paint()..color = FcColors.signal);
   }
 
   @override
   bool shouldRepaint(_RingPainter o) =>
-      o.pos != pos || o.limitedIndex != limitedIndex || o.values != values;
+      o.pos != pos ||
+      o.limitedIndex != limitedIndex ||
+      o.values != values ||
+      !listEquals(o.aliases, aliases);
 }

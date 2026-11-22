@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/app_state.dart';
+import '../l10n/l10n.dart';
 import 'theme/fc_icons.dart';
 import 'theme/fc_tokens.dart';
 import 'widgets/fc_controls.dart';
 
-/// 앱 안의 최근 사진 보기 (스펙 5.4). 갤러리에도 '포칼캠' 앨범으로 저장됨.
+/// 앱 안의 최근 사진 보기 (스펙 5.4). 갤러리에도 'Prime Lens' 앨범으로 저장됨.
 class GalleryScreen extends StatefulWidget {
   final AppState state;
   const GalleryScreen({super.key, required this.state});
@@ -21,13 +22,22 @@ class GalleryScreen extends StatefulWidget {
     return '${m.effectiveFocal}mm  ${m.presetName}  $date';
   }
 
+  /// 공유 문구: `Prime Lens Camera · 35mm Story · 크롬`.
+  static String shareText(L l, ShotMeta? m) {
+    if (m == null) return l.appName;
+    final alias = focalAlias(l, m.focal);
+    return l
+        .shareText(alias, l.appName, m.presetName, '${m.effectiveFocal}')
+        .replaceAll('  ', ' ');
+  }
+
   static String dateText(DateTime t) {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${t.year}.${two(t.month)}.${two(t.day)}  ${two(t.hour)}:${two(t.minute)}';
   }
 
   static DateTime? _fromName(String path) {
-    final r = RegExp(r'FC_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})')
+    final r = RegExp(r'(?:PL|FC)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})')
         .firstMatch(path);
     if (r == null) return null;
     int g(int i) => int.parse(r.group(i)!);
@@ -40,14 +50,15 @@ class GalleryScreen extends StatefulWidget {
 
 class _GalleryScreenState extends State<GalleryScreen> {
   int _index = 0;
+  L get l => l10n(context);
   bool _chrome = true;
 
   Future<void> _delete(String path) async {
     final ok = await fcConfirm(
       context,
-      title: '사진 지우기',
-      body: "이 사진을 앱 목록에서 지울까요? 갤러리의 '포칼캠' 앨범에는 남아 있어요.",
-      ok: '지우기',
+      title: l.deletePhotoTitle,
+      body: l.deletePhotoBody(kAlbum),
+      ok: l.deletePhotoOk,
     );
     if (!ok) return;
     await widget.state.removeRecent(path);
@@ -72,7 +83,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
           leading: FcIconButton(
             FcIconData.back,
             onTap: () => Navigator.of(context).maybePop(),
-            label: '뒤로',
+            label: l.back,
           ),
         ),
         body: Center(
@@ -80,13 +91,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '아직 찍은 사진이 없어요',
+                l.noPhotosYet,
                 style: FcText.body.copyWith(color: FcColors.mute),
               ),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                child: const Text('촬영하러 가기'),
+                child: Text(l.goShoot),
               ),
             ],
           ),
@@ -129,7 +140,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     FcIconButton(
                       FcIconData.back,
                       onTap: () => Navigator.of(context).maybePop(),
-                      label: '뒤로',
+                      label: l.back,
                     ),
                     Expanded(
                       child: Center(
@@ -142,7 +153,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     FcIconButton(
                       FcIconData.delete,
                       onTap: () => _delete(path),
-                      label: '앱에서 삭제',
+                      label: l.deleteFromApp,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -191,9 +202,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     FcIconButton(
                       FcIconData.share,
                       onTap: () => SharePlus.instance.share(
-                        ShareParams(files: [XFile(path)]),
+                        ShareParams(
+                          files: [XFile(path)],
+                          text: GalleryScreen.shareText(l, m),
+                        ),
                       ),
-                      label: '공유',
+                      label: l.share,
                     ),
                     const SizedBox(width: 4),
                   ],

@@ -37,7 +37,7 @@ img.ExifData buildExif(img.ExifData source, ProcessOptions o, int w, int h) {
   exif.directories.remove('ifd1'); // 원본 썸네일 (크롭 전) 제거
   final ifd0 = exif.imageIfd;
   ifd0.data.remove(0x0112); // Orientation (이미 회전 반영)
-  ifd0[0x0131] = img.IfdValueAscii('FocalCam');
+  ifd0[0x0131] = img.IfdValueAscii('Prime Lens Camera');
   if (o.description != null) {
     ifd0[0x010E] = img.IfdValueAscii(o.description!);
   }
@@ -260,6 +260,32 @@ img.Image centerCrop(img.Image im, double cropFactor) {
     width: w,
     height: h,
   );
+}
+
+/// 가운데를 3:4 세로로 잘라낸다 (cover). 필름 시트 썸네일·샘플 렌더 공용.
+img.Image coverCrop34(img.Image im) {
+  const target = 3 / 4;
+  final ar = im.width / im.height;
+  if (ar > target) {
+    final w = (im.height * target).round();
+    return img.copyCrop(
+      im,
+      x: (im.width - w) ~/ 2,
+      y: 0,
+      width: w,
+      height: im.height,
+    );
+  } else if (ar < target) {
+    final h = (im.width / target).round();
+    return img.copyCrop(
+      im,
+      x: 0,
+      y: (im.height - h) ~/ 2,
+      width: im.width,
+      height: h,
+    );
+  }
+  return im;
 }
 
 img.Image limitLongEdge(img.Image im, int? maxLongEdge) {

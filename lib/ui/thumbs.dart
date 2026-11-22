@@ -5,10 +5,12 @@ import 'dart:isolate';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 
 import '../core/image_pipeline.dart';
 import '../core/presets.dart';
+import 'samples.dart';
 
 class Rgba {
   final Uint8List px;
@@ -28,30 +30,7 @@ Rgba loadRgba(Uint8List? bytes, {int longEdge = 900, bool portrait34 = false}) {
         ? img.bakeOrientation(d)
         : d;
   }
-  if (portrait34) {
-    // cover 3:4
-    final target = 3 / 4;
-    final ar = im.width / im.height;
-    if (ar > target) {
-      final w = (im.height * target).round();
-      im = img.copyCrop(
-        im,
-        x: (im.width - w) ~/ 2,
-        y: 0,
-        width: w,
-        height: im.height,
-      );
-    } else if (ar < target) {
-      final h = (im.width / target).round();
-      im = img.copyCrop(
-        im,
-        x: 0,
-        y: (im.height - h) ~/ 2,
-        width: im.width,
-        height: h,
-      );
-    }
-  }
+  if (portrait34) im = coverCrop34(im);
   im = limitLongEdge(im, longEdge);
   im = im.convert(format: img.Format.uint8, numChannels: 4, alpha: 255);
   return Rgba(Uint8List.fromList(im.toUint8List()), im.width, im.height);
@@ -71,7 +50,8 @@ Future<ui.Image> rgbaToImage(Uint8List px, int w, int h) {
   return c.future;
 }
 
-/// 필름 선택 시트 썸네일: 최근 사진(없으면 샘플)을 줄여 필름별로 현상해 캐시.
+/// 필름 선택 시트 썸네일: 샘플 장면 원본 또는 최근 사진을 줄여 필름별로 현상해 캐시.
+/// (내장 필름 × 샘플 장면은 미리 렌더한 에셋을 쓰고, 여기서는 커스텀·내 사진만.)
 /// 실시간 11분할 프리뷰 대신 정지 이미지 (G 결정, 스펙 11장 Q3 2·3순위).
 class ThumbCache extends ChangeNotifier {
   ThumbCache._();
@@ -86,6 +66,7 @@ class ThumbCache extends ChangeNotifier {
   Future<void>? _baseLoading;
   final Map<String, ui.Image> _images = {};
   final Set<String> _pending = {};
+  final Map<String, Preset> _want = {};
   bool _working = false;
 
   /// 테스트·스크린샷용: 이 버퍼를 원본으로 쓴다.
@@ -97,26 +78,58 @@ class ThumbCache extends ChangeNotifier {
 
   bool get hasSource => _base != null;
 
-  /// [recentPath] 가 바뀌면 캐시를 비우고 다시 만든다.
-  Future<void> ensure(String? recentPath, List<Preset> presets) async {
-    final key = demoSource != null ? 'demo' : (recentPath ?? 'sample');
+  /// 지금 원본 키: `asset:street`, 최근 사진 경로, `sample`, `demo`.
+  String? get sourceKey => _sourceKey;
+
+  static String keyFor(
+    SampleScene scene,
+    String? recentPath, {
+    bool demo = false,
+  }) {
+    if (scene.isSample) return 'asset:${scene.name}';
+    if (demo) return 'demo';
+    return recentPath ?? 'sample';
+  }
+
+  /// 원본(장면 또는 [recentPath])이 바뀌면 캐시를 비우고 다시 만든다.
+  /// 샘플 장면이면 [presets] 에는 미리 렌더가 없는 것(커스텀)만 넘기면 된다.
+  Future<void> ensure(
+    String? recentPath,
+    List<Preset> presets, {
+    SampleScene scene = SampleScene.mine,
+  }) async {
+    final key = keyFor(scene, recentPath, demo: demoSource != null);
     if (key != _sourceKey) {
       _sourceKey = key;
       _base = null;
       _images.clear();
-      _baseLoading = _loadBase(key, recentPath);
+      _pending.clear();
+      _baseLoading = _loadBase(key, scene, recentPath);
     }
     await _baseLoading;
+    if (_sourceKey != key) return;
     for (final p in presets) {
       final k = _key(p);
+      _want[k] = p;
       if (!_images.containsKey(k)) _pending.add(k);
     }
-    await _drain(presets);
+    await _drain();
   }
 
-  Future<void> _loadBase(String key, String? path) async {
+  Future<void> _loadBase(String key, SampleScene scene, String? path) async {
     Rgba b;
-    if (demoSource != null) {
+    if (scene.isSample) {
+      try {
+        final data = await rootBundle.load(scene.baseAsset);
+        b = await loadRgbaInIsolate(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+          longEdge: kSampleThumbH,
+          portrait34: true,
+        );
+      } catch (_) {
+        b = await loadRgbaInIsolate(null, longEdge: 280, portrait34: true);
+      }
+    } else if (demoSource != null) {
       b = demoSource!;
     } else {
       Uint8List? bytes;
@@ -134,7 +147,7 @@ class ThumbCache extends ChangeNotifier {
     if (_sourceKey == key) _base = b;
   }
 
-  Future<void> _drain(List<Preset> presets) async {
+  Future<void> _drain() async {
     if (_working) return;
     _working = true;
     try {
@@ -143,9 +156,10 @@ class ThumbCache extends ChangeNotifier {
         if (b == null) break;
         final k = _pending.first;
         _pending.remove(k);
-        final p = presets.where((e) => _key(e) == k).firstOrNull;
+        final p = _want[k];
         if (p == null) continue;
         final out = await processPreviewInIsolate(b.px, b.w, b.h, p.params);
+        if (!identical(b, _base)) continue; // 원본이 바뀜
         _images[k] = await rgbaToImage(out, b.w, b.h);
         notifyListeners();
       }
@@ -162,14 +176,20 @@ class ThumbCache extends ChangeNotifier {
     _baseLoading = null;
     _images.clear();
     _pending.clear();
+    _want.clear();
     demoSource = null;
   }
 
   /// 원본 버퍼에서 바로 계산 (동기, 테스트·스크린샷용).
   @visibleForTesting
-  Future<void> renderSync(List<Preset> presets) async {
-    final b = demoSource ?? loadRgba(null, longEdge: 280, portrait34: true);
-    _sourceKey = demoSource != null ? 'demo' : 'sample';
+  Future<void> renderSync(
+    List<Preset> presets, {
+    SampleScene scene = SampleScene.mine,
+    Rgba? base,
+  }) async {
+    final b =
+        base ?? demoSource ?? loadRgba(null, longEdge: 280, portrait34: true);
+    _sourceKey = keyFor(scene, null, demo: demoSource != null);
     _base = b;
     _baseLoading = Future.value();
     for (final p in presets) {

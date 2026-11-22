@@ -1,8 +1,12 @@
 // 필름 선택 — 밀착 인화지(contact sheet) 시트 (스펙 5.2).
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presets.dart';
 import '../data/app_state.dart';
+import '../l10n/l10n.dart';
+import 'samples.dart';
 import 'theme/fc_icons.dart';
 import 'theme/fc_tokens.dart';
 import 'thumbs.dart';
@@ -60,6 +64,9 @@ class FilmSheet extends StatefulWidget {
   final VoidCallback onNew;
   final VoidCallback onClose;
   final ThumbCache? cache;
+
+  /// 처음 보여줄 장면 (null 이면 이번 실행에서 마지막으로 본 장면, 기본 거리).
+  final SampleScene? initialScene;
   const FilmSheet({
     super.key,
     required this.state,
@@ -68,7 +75,11 @@ class FilmSheet extends StatefulWidget {
     required this.onNew,
     required this.onClose,
     this.cache,
+    this.initialScene,
   });
+
+  /// 이번 실행 동안 마지막으로 고른 장면 (시트를 다시 열어도 유지).
+  static SampleScene lastScene = SampleScene.street;
 
   @override
   State<FilmSheet> createState() => _FilmSheetState();
@@ -76,13 +87,49 @@ class FilmSheet extends StatefulWidget {
 
 class _FilmSheetState extends State<FilmSheet> {
   ThumbCache get cache => widget.cache ?? ThumbCache.instance;
+  late SampleScene _scene = widget.initialScene ?? FilmSheet.lastScene;
+
+  String? get _recent =>
+      widget.state.recent.isNotEmpty ? widget.state.recent.first : null;
+  bool get _hasMine => _recent != null || cache.demoSource != null;
 
   @override
   void initState() {
     super.initState();
     cache.addListener(_changed);
-    final s = widget.state;
-    cache.ensure(s.recent.isNotEmpty ? s.recent.first : null, s.allPresets);
+    if (_scene == SampleScene.mine && !_hasMine) _scene = SampleScene.street;
+    _ensure();
+  }
+
+  /// 미리 렌더가 없는 칸(커스텀, 또는 내 사진이면 전부)만 계산.
+  void _ensure() {
+    final all = widget.state.allPresets;
+    cache.ensure(
+      _recent,
+      _scene.isSample
+          ? [
+              for (final p in all)
+                if (_scene.assetFor(p) == null) p,
+            ]
+          : all,
+      scene: _scene,
+    );
+  }
+
+  void _setScene(SampleScene sc) {
+    if (sc == _scene) return;
+    if (sc == SampleScene.mine && !_hasMine) return;
+    FcHaptics.tick();
+    setState(() => _scene = sc);
+    FilmSheet.lastScene = sc;
+    _ensure();
+  }
+
+  /// 좌우 스와이프로 장면 순환 (내 사진은 있을 때만).
+  void _cycleScene(int dir) {
+    final order = [...SampleScene.samples, if (_hasMine) SampleScene.mine];
+    final i = math.max(0, order.indexOf(_scene));
+    _setScene(order[(i + dir) % order.length]);
   }
 
   @override
@@ -104,6 +151,7 @@ class _FilmSheetState extends State<FilmSheet> {
     final list = s.allPresets;
     final sel = s.selected;
     final customCount = s.customPresets.length;
+    final l = l10n(context);
     return Container(
       decoration: const BoxDecoration(
         color: FcColors.surface1,
@@ -121,23 +169,26 @@ class _FilmSheetState extends State<FilmSheet> {
                 const SizedBox(width: 16),
                 Semantics(
                   header: true,
-                  child: const Text('필름 선택', style: FcText.title),
+                  child: Text(l.filmSelect, style: FcText.title),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '기본 ${kBuiltInPresets.length} · 내 필터 $customCount',
-                  style: FcText.readout.copyWith(fontSize: 11),
+                Expanded(
+                  child: Text(
+                    l.filmCounts(kBuiltInPresets.length, customCount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FcText.readout.copyWith(fontSize: 11),
+                  ),
                 ),
-                const Spacer(),
                 FcIconButton(
                   FcIconData.tune,
                   onTap: () => widget.onEdit(sel),
-                  label: '필터 편집',
+                  label: l.editFilter,
                 ),
                 FcIconButton(
                   FcIconData.close,
                   onTap: widget.onClose,
-                  label: '닫기',
+                  label: l.close,
                 ),
                 const SizedBox(width: 4),
               ],
@@ -151,16 +202,16 @@ class _FilmSheetState extends State<FilmSheet> {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: sel.name,
+                      text: presetName(l, sel),
                       style: FcText.caption.copyWith(
                         color: FcColors.signal,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     TextSpan(
-                      text: sel.description.isEmpty
+                      text: presetDescription(l, sel).isEmpty
                           ? ''
-                          : ' — ${sel.description}',
+                          : ' — ${presetDescription(l, sel)}',
                       style: FcText.caption.copyWith(color: FcColors.mute),
                     ),
                   ],
@@ -170,33 +221,42 @@ class _FilmSheetState extends State<FilmSheet> {
               ),
             ),
           ),
+          _sceneBar(l),
           const SizedBox(height: 4),
           const Divider(height: 1, thickness: 1, color: FcColors.line),
           Expanded(
-            child: ScrollConfiguration(
-              behavior: const _NoGlow(),
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  const gap = 6.0;
-                  final cellW = (c.maxWidth - 32 - gap * 3) / 4;
-                  final thumbH = cellW * 4 / 3;
-                  return GridView.builder(
-                    physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: gap,
-                      mainAxisSpacing: 0,
-                      childAspectRatio: cellW / (thumbH + 34),
-                    ),
-                    itemCount: list.length + 1,
-                    itemBuilder: (context, i) {
-                      if (i == list.length) return _newCell(thumbH);
-                      final p = list[i];
-                      return _cell(i + 1, p, p.id == sel.id, thumbH);
-                    },
-                  );
-                },
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (v.abs() < 200) return;
+                _cycleScene(v < 0 ? 1 : -1);
+              },
+              child: ScrollConfiguration(
+                behavior: const _NoGlow(),
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    const gap = 6.0;
+                    final cellW = (c.maxWidth - 32 - gap * 3) / 4;
+                    final thumbH = cellW * 4 / 3;
+                    return GridView.builder(
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4,
+                        crossAxisSpacing: gap,
+                        mainAxisSpacing: 0,
+                        childAspectRatio: cellW / (thumbH + 34),
+                      ),
+                      itemCount: list.length + 1,
+                      itemBuilder: (context, i) {
+                        if (i == list.length) return _newCell(thumbH);
+                        final p = list[i];
+                        return _cell(i + 1, p, p.id == sel.id, thumbH, l);
+                      },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -205,14 +265,102 @@ class _FilmSheetState extends State<FilmSheet> {
     );
   }
 
-  Widget _cell(int n, Preset p, bool selected, double thumbH) {
-    final im = cache.imageFor(p);
+  /// 장면 선택: `거리 · 풍경 · 음식 · 사람 | 내 사진`. 썸네일 좌우 스와이프로도 바뀜.
+  Widget _sceneBar(L l) {
+    Widget chip(SampleScene sc) {
+      final on = sc == _scene;
+      final enabled = sc != SampleScene.mine || _hasMine;
+      return Semantics(
+        button: true,
+        selected: on,
+        enabled: enabled,
+        label: l.sceneSem(sc.label(l)),
+        hint: l.sceneHint,
+        excludeSemantics: true,
+        onTap: enabled ? () => _setScene(sc) : null,
+        child: GestureDetector(
+          key: ValueKey('scene_${sc.name}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: enabled ? () => _setScene(sc) : null,
+          child: Container(
+            height: 28,
+            margin: const EdgeInsets.only(right: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? FcColors.surface2 : null,
+              border: Border.all(
+                color: on ? FcColors.signal : FcColors.line2,
+                width: 1,
+              ),
+            ),
+            child: Text(
+              sc.label(l),
+              style: FcText.caption.copyWith(
+                color: !enabled
+                    ? FcColors.dim
+                    : on
+                    ? FcColors.ink
+                    : FcColors.mute,
+                fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 40,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        child: Row(
+          children: [
+            for (final sc in SampleScene.samples) chip(sc),
+            Container(
+              width: 1,
+              height: 16,
+              margin: const EdgeInsets.only(left: 4, right: 8),
+              color: FcColors.line2,
+            ),
+            chip(SampleScene.mine),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _thumb(Preset p) {
+    final asset = _scene.assetFor(p);
+    if (asset != null) {
+      return Image.asset(
+        asset,
+        key: ValueKey(asset),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+      );
+    }
+    final key = ThumbCache.keyFor(
+      _scene,
+      _recent,
+      demo: cache.demoSource != null,
+    );
+    final im = cache.sourceKey == key ? cache.imageFor(p) : null;
+    return im == null
+        ? const SizedBox.expand()
+        : RawImage(image: im, fit: BoxFit.cover);
+  }
+
+  Widget _cell(int n, Preset p, bool selected, double thumbH, L l) {
     final no = n.toString().padLeft(2, '0');
+    final name = presetName(l, p);
     return Semantics(
       button: true,
       selected: selected,
-      label: '$no ${p.name}',
-      hint: '두 번 탭하여 선택, 길게 눌러 편집',
+      label: '$no $name',
+      hint: l.filmCellHint,
       excludeSemantics: true,
       onTap: () => widget.onSelect(p),
       onLongPress: () => widget.onEdit(p),
@@ -233,12 +381,7 @@ class _FilmSheetState extends State<FilmSheet> {
                 clipBehavior: Clip.none,
                 fit: StackFit.expand,
                 children: [
-                  Container(
-                    color: FcColors.surface2,
-                    child: im == null
-                        ? null
-                        : RawImage(image: im, fit: BoxFit.cover),
-                  ),
+                  Container(color: FcColors.surface2, child: _thumb(p)),
                   if (selected)
                     Positioned(
                       left: -5,
@@ -272,7 +415,7 @@ class _FilmSheetState extends State<FilmSheet> {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    p.name,
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FcText.caption.copyWith(
@@ -293,7 +436,7 @@ class _FilmSheetState extends State<FilmSheet> {
   Widget _newCell(double thumbH) {
     return Semantics(
       button: true,
-      label: '새 필터',
+      label: l10n(context).newFilter,
       excludeSemantics: true,
       onTap: widget.onNew,
       child: GestureDetector(
@@ -314,7 +457,9 @@ class _FilmSheetState extends State<FilmSheet> {
             ),
             const SizedBox(height: 7),
             Text(
-              '+ 새 필터',
+              l10n(context).newFilterCell,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: FcText.caption.copyWith(color: FcColors.mute),
             ),
           ],

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/color_matrix.dart';
 import '../../core/film_params.dart';
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 
 /// 라이브 프리뷰에 필름 룩을 근사 적용: 색 행렬 + 그레인/비네팅 오버레이.
@@ -141,11 +142,15 @@ class FrameLinesPainter extends CustomPainter {
 
   /// 크롭 배율 (라벨 `저장 영역 ×1.47`).
   final double cropFactor;
+
+  /// 크롭 라벨 문구 (null 이면 `저장 영역 ×1.47`).
+  final String? cropLabel;
   FrameLinesPainter({
     required this.grid,
     required this.frameFraction,
     this.corners = true,
     this.cropFactor = 1,
+    this.cropLabel,
   });
 
   @override
@@ -210,7 +215,7 @@ class FrameLinesPainter extends CustomPainter {
       );
       final tp = TextPainter(
         text: TextSpan(
-          text: '저장 영역 ×${cropFactor.toStringAsFixed(2)}',
+          text: cropLabel ?? koL.saveArea(cropFactor.toStringAsFixed(2)),
           style: FcText.engrave.copyWith(
             color: FcColors.signal,
             letterSpacing: 0.5,

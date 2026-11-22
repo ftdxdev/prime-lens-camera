@@ -26,6 +26,9 @@ void main() {
   });
 
   test('pubspec 에 셔터음 에셋 등록', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('assets/sounds/shutter.wav'));
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('assets/sounds/shutter.wav'),
+    );
   });
 }

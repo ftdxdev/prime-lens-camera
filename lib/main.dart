@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/app_state.dart';
+import 'l10n/l10n.dart';
 import 'ui/camera_screen.dart';
 import 'ui/theme/fc_tokens.dart';
 
@@ -20,15 +21,16 @@ Future<void> main() async {
     ),
   );
   final prefs = await SharedPreferences.getInstance();
-  runApp(FocalCamApp(state: AppState(prefs)));
+  runApp(PrimeLensApp(state: AppState(prefs)));
 }
 
-/// 번들 서체(IBM Plex Sans KR / Mono, SIL OFL 1.1) 라이선스를 "오픈소스 라이선스"에 표시.
+/// 번들 서체(IBM Plex Sans KR / Mono, SIL OFL 1.1)·샘플 사진(CC0) 라이선스를 "오픈소스 라이선스"에 표시.
 void registerFontLicenses() {
   LicenseRegistry.addLicense(() async* {
     for (final (pkg, file) in [
       ('IBM Plex Sans KR', 'assets/fonts/OFL-IBMPlexSansKR.txt'),
       ('IBM Plex Mono', 'assets/fonts/OFL-IBMPlexMono.txt'),
+      ('Sample photos (CC0)', 'assets/samples/SOURCES.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
         pkg,
@@ -37,15 +39,15 @@ void registerFontLicenses() {
   });
 }
 
-class FocalCamApp extends StatefulWidget {
+class PrimeLensApp extends StatefulWidget {
   final AppState state;
-  const FocalCamApp({super.key, required this.state});
+  const PrimeLensApp({super.key, required this.state});
 
   @override
-  State<FocalCamApp> createState() => _FocalCamAppState();
+  State<PrimeLensApp> createState() => _PrimeLensAppState();
 }
 
-class _FocalCamAppState extends State<FocalCamApp> {
+class _PrimeLensAppState extends State<PrimeLensApp> {
   void _sync() => FcHaptics.enabled = widget.state.hapticsOn;
 
   @override
@@ -64,9 +66,16 @@ class _FocalCamAppState extends State<FocalCamApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '포칼캠',
+      title: kBrand,
+      onGenerateTitle: (c) => l10n(c).appName,
       debugShowCheckedModeBanner: false,
       theme: fcTheme(),
+      localizationsDelegates: const [
+        L.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: kSupportedLocales,
+      localeListResolutionCallback: (locales, _) => resolveAppLocale(locales),
       home: CameraScreen(state: widget.state),
     );
   }

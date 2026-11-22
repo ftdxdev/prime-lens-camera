@@ -13,16 +13,16 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FocalCamDevice") {
-      FocalCamDeviceChannel.register(messenger: registrar.messenger())
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PrimeLensDevice") {
+      PrimeLensDeviceChannel.register(messenger: registrar.messenger())
     }
   }
 }
 
-/// 포칼캠 네이티브 채널 (iOS): 기기 식별자(iPhone19,2 등)와 렌즈별 가로 화각을 Dart 로 넘긴다.
+/// Prime Lens Camera 네이티브 채널 (iOS): 기기 식별자(iPhone19,2 등)와 렌즈별 가로 화각을 Dart 로 넘긴다.
 /// 35mm 환산은 Dart(lib/core/calibration.dart, equivalentFromHorizontalFov)에서 계산한다.
 /// 주의: 이 파일은 리눅스 박스에서 빌드/검증하지 못했다 (Xcode 필요).
-enum FocalCamShutter {
+enum PrimeLensShutter {
   static var player: AVAudioPlayer? = {
     let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/shutter.wav")
     guard let path = Bundle.main.path(forResource: key, ofType: nil) else { return nil }
@@ -39,11 +39,11 @@ enum FocalCamShutter {
   }
 }
 
-enum FocalCamDeviceChannel {
+enum PrimeLensDeviceChannel {
   static var channel: FlutterMethodChannel?
 
   static func register(messenger: FlutterBinaryMessenger) {
-    let ch = FlutterMethodChannel(name: "com.aac.focalcam/device", binaryMessenger: messenger)
+    let ch = FlutterMethodChannel(name: "com.aac.primelens/device", binaryMessenger: messenger)
     ch.setMethodCallHandler { call, result in
       switch call.method {
       case "getDeviceInfo":
@@ -55,7 +55,7 @@ enum FocalCamDeviceChannel {
         ])
       case "playShutterSound":
         // 앱에 넣은 부드러운 합성 셔터음 (시스템 셔터음 1108 보다 작게). ambient = 무음 스위치 따름
-        result(FocalCamShutter.play())
+        result(PrimeLensShutter.play())
       case "getCameraCharacteristics":
         result(readCameras())
       default:

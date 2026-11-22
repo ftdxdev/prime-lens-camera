@@ -9,7 +9,11 @@ import 'package:image/image.dart' as img;
 void main() {
   const w = 360, h = 270, cols = 3;
   final rows = (kBuiltInPresets.length / cols).ceil();
-  final sheet = img.Image(width: w * cols, height: (h + 24) * rows, numChannels: 3);
+  final sheet = img.Image(
+    width: w * cols,
+    height: (h + 24) * rows,
+    numChannels: 3,
+  );
   img.fill(sheet, color: img.ColorRgb8(16, 16, 16));
   for (var i = 0; i < kBuiltInPresets.length; i++) {
     final p = kBuiltInPresets[i];
@@ -18,6 +22,7 @@ void main() {
     img.compositeImage(sheet, tile, dstX: x, dstY: y);
     img.drawString(sheet, p.id, font: img.arial14, x: x + 6, y: y + h + 4);
   }
-  File('screenshots/filters_contact_sheet.png').writeAsBytesSync(img.encodePng(sheet));
+  File('screenshots/filters_contact_sheet.png')
+      .writeAsBytesSync(img.encodePng(sheet));
   stdout.writeln('ok');
 }

@@ -1,0 +1,50 @@
+{
+ "street": {
+  "title": "File:Teakle Alley Baltimore.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Teakle_Alley_Baltimore.jpg",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Elliott R. Plack",
+  "restrictions": "",
+  "size": [
+   3024,
+   4032
+  ]
+ },
+ "landscape": {
+  "title": "File:Bear Lake, August 2024.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bear_Lake,_August_2024.jpg",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "AutumnNY",
+  "restrictions": "",
+  "size": [
+   3024,
+   4032
+  ]
+ },
+ "food": {
+  "title": "File:Healthy Breakfast 1 (Unsplash).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Healthy_Breakfast_1_(Unsplash).jpg",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Carissa Gan carissagan",
+  "restrictions": "",
+  "size": [
+   2000,
+   3000
+  ]
+ },
+ "people": {
+  "title": "File:Vegetable Seller 3.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Seller_3.jpg",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Wilfredor",
+  "restrictions": "",
+  "size": [
+   2848,
+   4288
+  ]
+ }
+}

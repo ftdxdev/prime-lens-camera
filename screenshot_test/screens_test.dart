@@ -2,6 +2,7 @@
 // 에뮬레이터 없이 실제 위젯 트리를 렌더링해 PNG 스크린샷을 만든다 (v0.3 "기계식 바디").
 // 실행: flutter test screenshot_test/  (기본 `flutter test`에는 포함되지 않음)
 // 미리보기 사진은 디자인 목업과 같은 CC0 사진(design/source/img/teakle_alley_cc0.jpg).
+// 필름 시트는 번들 샘플(assets/samples, CC0), 편집기는 번들 편집기 샘플을 쓴다.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,8 +13,11 @@ import 'package:focal_cam/core/calibration.dart';
 import 'package:focal_cam/core/film_params.dart';
 import 'package:focal_cam/core/presets.dart';
 import 'package:focal_cam/data/app_state.dart';
+import 'package:focal_cam/l10n/l10n.dart';
 import 'package:focal_cam/ui/camera_screen.dart';
 import 'package:focal_cam/ui/editor_screen.dart';
+import 'package:focal_cam/ui/film_sheet.dart';
+import 'package:focal_cam/ui/samples.dart';
 import 'package:focal_cam/ui/settings_screen.dart';
 import 'package:focal_cam/ui/theme/fc_tokens.dart';
 import 'package:focal_cam/ui/thumbs.dart';
@@ -55,7 +59,8 @@ Future<void> _shot(WidgetTester t, String name) async {
 }
 
 /// 상태바 24dp 를 흉내 (목업 좌표계와 맞춤).
-Widget _wrap(Widget child) => RepaintBoundary(
+Widget _wrap(Widget child, {Locale locale = const Locale('ko')}) =>
+    RepaintBoundary(
   key: _key,
   child: MediaQuery(
     data: const MediaQueryData(
@@ -67,6 +72,12 @@ Widget _wrap(Widget child) => RepaintBoundary(
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: fcTheme(),
+      locale: locale,
+      localizationsDelegates: const [
+        L.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: kSupportedLocales,
       home: child,
     ),
   ),
@@ -130,6 +141,7 @@ void main() {
     double minZ = 0.6,
     double maxZ = 100,
     Offset? focus,
+    Locale locale = const Locale('ko'),
   }) async {
     final preview = Image.memory(
       previewPng,
@@ -150,6 +162,7 @@ void main() {
             gaplessPlayback: true,
           ),
         ),
+        locale: locale,
       ),
     );
     await t.runAsync(() async {
@@ -202,6 +215,16 @@ void main() {
       3,
       null,
     ),
+    (
+      'main_50mm_vivid_s26ultra_en',
+      50,
+      'vivid',
+      'SM-S948N',
+      0.6,
+      100.0,
+      4,
+      null,
+    ),
   ]) {
     testWidgets('카메라 화면 ${c.$1}', (t) async {
       phone(t);
@@ -212,40 +235,73 @@ void main() {
         'shots_date': today,
       });
       s.setCalibration(cal('android', c.$4));
-      await pumpCamera(t, s, minZ: c.$5, maxZ: c.$6, focus: c.$8);
+      await pumpCamera(
+        t,
+        s,
+        minZ: c.$5,
+        maxZ: c.$6,
+        focus: c.$8,
+        locale: c.$1.endsWith('_en') ? const Locale('en') : const Locale('ko'),
+      );
       await _shot(t, c.$1);
     });
   }
 
-  testWidgets('필름 선택 시트', (t) async {
-    phone(t);
-    final s = await state({
-      'focal': 35,
-      'selected_preset': 'chrome',
-      'shots_today': 7,
-      'shots_date': today,
+  // (파일명, 장면, 언어)
+  for (final c in [
+    ('film_select_sheet', SampleScene.street, const Locale('ko')),
+    ('film_select_sheet_food', SampleScene.food, const Locale('ko')),
+    ('film_select_sheet_landscape_en', SampleScene.landscape, const Locale('en')),
+    ('film_select_sheet_mine', SampleScene.mine, const Locale('ko')),
+  ]) {
+    testWidgets('필름 선택 시트 ${c.$1}', (t) async {
+      phone(t);
+      final s = await state({
+        'focal': 35,
+        'selected_preset': 'chrome',
+        'shots_today': 7,
+        'shots_date': today,
+      });
+      await s.upsertCustom(myNeg);
+      await s.select('chrome');
+      s.setCalibration(cal('android', 'SM-S948N'));
+      ThumbCache.instance.reset();
+      FilmSheet.lastScene = c.$2;
+      await t.runAsync(() async {
+        // 내 사진 = 목업 골목 사진 (최근 사진 대신)
+        ThumbCache.instance.demoSource = rgba(280);
+        if (c.$2.isSample) {
+          await ThumbCache.instance.ensure(null, [myNeg], scene: c.$2);
+        } else {
+          await ThumbCache.instance.renderSync(s.allPresets);
+        }
+      });
+      await pumpCamera(t, s, locale: c.$3);
+      await t.tap(find.byType(FilmPlate).first, warnIfMissed: false);
+      await t.tapAt(t.getCenter(find.byType(FilmPlate).first));
+      await t.pumpAndSettle();
+      for (var i = 0; i < 10; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      await _shot(t, c.$1);
+      ThumbCache.instance.reset();
+      FilmSheet.lastScene = SampleScene.street;
     });
-    await s.upsertCustom(myNeg);
-    await s.select('chrome');
-    s.setCalibration(cal('android', 'SM-S948N'));
-    ThumbCache.instance.reset();
-    await t.runAsync(() async {
-      ThumbCache.instance.demoSource = rgba(280);
-      await ThumbCache.instance.renderSync(s.allPresets);
-    });
-    await pumpCamera(t, s);
-    await t.tap(find.byType(FilmPlate).first, warnIfMissed: false);
-    await t.tapAt(t.getCenter(find.text('크롬').first));
-    await t.pumpAndSettle();
-    await _shot(t, 'film_select_sheet');
-    ThumbCache.instance.reset();
-  });
+  }
 
   testWidgets('편집기', (t) async {
     phone(t);
     final s = await state({});
     late Rgba src;
-    await t.runAsync(() async => src = rgba(900));
+    await t.runAsync(
+      () async => src = loadRgba(
+        File(kEditorSampleAsset).readAsBytesSync(),
+        longEdge: 900,
+      ),
+    );
     await t.pumpWidget(
       _wrap(
         EditorScreen(

@@ -15,6 +15,7 @@ import '../core/image_pipeline.dart';
 import '../core/presets.dart';
 import '../data/app_state.dart';
 import '../data/device_service.dart';
+import '../l10n/l10n.dart';
 import 'editor_screen.dart';
 import 'film_sheet.dart';
 import 'gallery_screen.dart';
@@ -56,6 +57,7 @@ class CameraScreen extends StatefulWidget {
 class _CameraScreenState extends State<CameraScreen>
     with WidgetsBindingObserver {
   AppState get s => widget.state;
+  L get l => l10n(context);
 
   List<CameraDescription> _cameras = [];
   CameraController? _ctrl;
@@ -140,11 +142,11 @@ class _CameraScreenState extends State<CameraScreen>
     try {
       _cameras = await availableCameras();
     } on CameraException catch (e) {
-      setState(() => _error = '카메라를 찾을 수 없어요 (${e.code})');
+      setState(() => _error = l.errNoCamera(e.code));
       return;
     }
     if (_cameras.isEmpty) {
-      setState(() => _error = '사용 가능한 카메라가 없어요');
+      setState(() => _error = l.errNoCameras);
       return;
     }
     // 보정(기기 표/자동 감지)을 먼저 끝내고, 기본 후면 카메라를 열어 줌 범위를 알아낸다.
@@ -330,8 +332,8 @@ class _CameraScreenState extends State<CameraScreen>
       await c.dispose();
       setState(
         () => _error = e.code == 'CameraAccessDenied'
-            ? '카메라 권한이 필요해요. 설정에서 권한을 허용해 주세요.'
-            : '카메라를 열 수 없어요 (${e.code})',
+            ? l.errPermission
+            : l.errOpen(e.code),
       );
       return;
     }
@@ -442,7 +444,7 @@ class _CameraScreenState extends State<CameraScreen>
     digital: plan?.digital ?? 1,
     crop: plan?.cropFactor ?? 1,
     presetId: preset.id,
-    presetName: preset.name,
+    presetName: presetName(l, preset),
     takenAt: DateTime.now(),
   );
 
@@ -468,14 +470,14 @@ class _CameraScreenState extends State<CameraScreen>
       final ts = meta.takenAt;
       String two(int v) => v.toString().padLeft(2, '0');
       final name =
-          'FC_${ts.year}${two(ts.month)}${two(ts.day)}_${two(ts.hour)}${two(ts.minute)}${two(ts.second)}_${preset.id}';
+          'PL_${ts.year}${two(ts.month)}${two(ts.day)}_${two(ts.hour)}${two(ts.minute)}${two(ts.second)}_${preset.id}';
       final file = File('${dir.path}/$name.jpg');
       await file.writeAsBytes(out, flush: true);
       await s.addRecent(file.path, meta: meta);
       if (mounted) {
         SemanticsService.sendAnnouncement(
           View.of(context),
-          '저장됨',
+          l.saved,
           TextDirection.ltr,
         );
       }
@@ -483,9 +485,9 @@ class _CameraScreenState extends State<CameraScreen>
         if (!await Gal.hasPermission(toAlbum: true)) {
           await Gal.requestPermission(toAlbum: true);
         }
-        await Gal.putImage(file.path, album: '포칼캠');
+        await Gal.putImage(file.path, album: kAlbum);
       } catch (e) {
-        if (mounted) FcInfoBand.show(context, '갤러리 저장 실패 (앱 안에는 저장됨)');
+        if (mounted) FcInfoBand.show(context, l.gallerySaveFailed);
       }
       try {
         await File(shot.path).delete();
@@ -557,7 +559,11 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   void _newFilter() => _openEditor(
-    Preset(id: AppState.newId(), name: '내 필터', params: s.selected.params),
+    Preset(
+      id: AppState.newId(),
+      name: l.myFilterDefault,
+      params: s.selected.params,
+    ),
   );
 
   void _openSheet() {
@@ -597,7 +603,7 @@ class _CameraScreenState extends State<CameraScreen>
             builder: (context, c) {
               final w = c.maxWidth;
               final vfH = w * 4 / 3;
-              const top = 48.0, strip = 32.0, ring = 60.0, plate = 48.0;
+              const top = 48.0, strip = 32.0, ring = 64.0, plate = 48.0;
               var deck = 110.0;
               var extra =
                   c.maxHeight - (top + vfH + strip + ring + plate + deck);
@@ -658,7 +664,7 @@ class _CameraScreenState extends State<CameraScreen>
                     ),
                   ),
                   FilmPlate(
-                    name: preset.name,
+                    name: presetName(l, preset),
                     mine: !preset.builtIn,
                     onOpen: _openSheet,
                     onEdit: () => _openEditor(),
@@ -683,9 +689,9 @@ class _CameraScreenState extends State<CameraScreen>
       _ => (FcIconData.flashOn, 'ON'),
     };
     final flashValue = switch (_flash) {
-      FlashMode.off => '꺼짐',
-      FlashMode.auto => '자동',
-      _ => '켜짐',
+      FlashMode.off => l.flashOff,
+      FlashMode.auto => l.flashAuto,
+      _ => l.flashOn,
     };
     return SizedBox(
       height: 48,
@@ -695,9 +701,9 @@ class _CameraScreenState extends State<CameraScreen>
           FcPress(
             width: 72,
             onTap: _front ? null : _cycleFlash,
-            semanticLabel: '플래시',
+            semanticLabel: l.flash,
             semanticValue: flashValue,
-            semanticHint: '두 번 탭하여 변경',
+            semanticHint: l.tapToChange,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -721,7 +727,7 @@ class _CameraScreenState extends State<CameraScreen>
               FcHaptics.light();
               s.setShowGrid(!s.showGrid);
             },
-            semanticLabel: '격자',
+            semanticLabel: l.grid,
             toggled: s.showGrid,
             child: FcIcon(
               s.showGrid ? FcIconData.grid : FcIconData.gridOff,
@@ -732,7 +738,7 @@ class _CameraScreenState extends State<CameraScreen>
             child: ExcludeSemantics(
               child: Center(
                 child: Text(
-                  'FOCALCAM',
+                  l.brandEngrave,
                   style: FcText.engrave.copyWith(letterSpacing: 3),
                 ),
               ),
@@ -741,13 +747,13 @@ class _CameraScreenState extends State<CameraScreen>
           FcIconButton(
             FcIconData.tune,
             onTap: () => _openEditor(),
-            label: '필터 편집',
+            label: l.editFilter,
           ),
           FcIconButton(
             FcIconData.settings,
             onTap: () => Navigator.of(context)
                 .push(FcPageRoute(builder: (_) => SettingsScreen(state: s))),
-            label: '설정',
+            label: l.settings,
           ),
           const SizedBox(width: 4),
         ],
@@ -777,7 +783,7 @@ class _CameraScreenState extends State<CameraScreen>
             ),
             const SizedBox(height: 12),
             FcOutlineButton(
-              '다시 시도',
+              l.retry,
               onTap: () {
                 setState(() => _error = null);
                 _init();
@@ -802,8 +808,8 @@ class _CameraScreenState extends State<CameraScreen>
     }
     final frac = plan == null || _front ? 1.0 : FocalMapper.frameFraction(plan);
     return Semantics(
-      label: '뷰파인더',
-      hint: '두 번 탭하여 초점 맞추기, 좌우로 밀어 필름 바꾸기',
+      label: l.viewfinder,
+      hint: l.viewfinderHint,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: preview == null ? null : (d) => _onTapPreview(d, size),
@@ -834,13 +840,16 @@ class _CameraScreenState extends State<CameraScreen>
                   corners: s.frameCornersOn || preview == null,
                   frameFraction: frac,
                   cropFactor: plan?.cropFactor ?? 1,
+                  cropLabel: l.saveArea(
+                    (plan?.cropFactor ?? 1).toStringAsFixed(2),
+                  ),
                 ),
               ),
             ),
             if (preview == null && _slowOpen)
               Center(
                 child: Text(
-                  '준비 중',
+                  l.preparing,
                   style: FcText.caption.copyWith(color: FcColors.mute),
                 ),
               ),
@@ -897,8 +906,8 @@ class _CameraScreenState extends State<CameraScreen>
           child: Semantics(
             button: true,
             label: last == null && widget.demoThumbnail == null
-                ? '최근 사진 없음'
-                : '최근 사진 보기',
+                ? l.noRecentPhotos
+                : l.recentPhotos,
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -931,8 +940,8 @@ class _CameraScreenState extends State<CameraScreen>
             onTap: _cameras.length > 1 || widget.demoPreview != null
                 ? _flip
                 : null,
-            semanticLabel: '카메라 전환',
-            semanticValue: _front ? '전면' : '후면',
+            semanticLabel: l.switchCamera,
+            semanticValue: _front ? l.front : l.back_,
             child: const FcIcon(FcIconData.cameraSwitch, size: 24),
           ),
         ),

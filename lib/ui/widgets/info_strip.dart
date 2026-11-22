@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/focal.dart';
 import '../../data/app_state.dart';
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 
 class InfoStrip extends StatefulWidget {
@@ -26,36 +27,41 @@ class InfoStrip extends StatefulWidget {
   });
 
   /// 렌즈·배율 표기: `광각 ×1.5`, 배율 1.0 이면 `광각 광학`.
-  static String lensText(ZoomPlan? plan) {
+  static String lensText(ZoomPlan? plan, [L? l]) {
+    l ??= koL;
     if (plan == null) return '';
-    final l = plan.lens;
-    if (l == null) {
+    final lens = plan.lens;
+    if (lens == null) {
       return plan.zoom > 1.001 || plan.zoom < 0.999
-          ? '줌 ×${plan.zoom.toStringAsFixed(1)}'
-          : '광학';
+          ? l.zoomX(plan.zoom.toStringAsFixed(1))
+          : l.optical;
     }
+    final k = lensKindLabel(l, lens.kind);
     final dig = plan.digital;
-    return dig <= 1.049
-        ? '${l.kind.label} 광학'
-        : '${l.kind.label} ×${dig.toStringAsFixed(1)}';
+    return dig <= 1.049 ? '$k ${l.optical}' : '$k ×${dig.toStringAsFixed(1)}';
   }
 
   /// TalkBack 한 줄.
-  static String semanticsText(int target, ZoomPlan? plan, bool front) {
-    if (front) return '전면 카메라';
+  static String semanticsText(int target, ZoomPlan? plan, bool front, [L? l]) {
+    l ??= koL;
+    if (front) return l.frontCameraSem;
     final eff = plan?.effectiveFocal.round() ?? target;
-    final parts = <String>['$eff밀리미터'];
-    final l = plan?.lens;
-    if (l != null) {
+    final alias = focalAlias(l, target);
+    final parts = <String>[
+      alias.isEmpty ? l.mmSem(eff) : '${l.mmSem(eff)} $alias',
+    ];
+    final lens = plan?.lens;
+    if (lens != null) {
+      final k = lensKindLabel(l, lens.kind);
       parts.add(
         plan!.digital <= 1.049
-            ? '${l.kind.label} 렌즈 광학'
-            : '${l.kind.label} 렌즈 ${plan.digital.toStringAsFixed(1)}배',
+            ? l.lensOpticalSem(k)
+            : l.lensDigitalSem(k, plan.digital.toStringAsFixed(1)),
       );
     }
-    if (plan?.limitedWide ?? false) parts.add('최대 광각');
+    if (plan?.limitedWide ?? false) parts.add(l.maxWide);
     if ((plan?.cropFactor ?? 1) > 1.001) {
-      parts.add('크롭 ${plan!.cropFactor.toStringAsFixed(2)}배');
+      parts.add(l.cropSem(plan!.cropFactor.toStringAsFixed(2)));
     }
     return parts.join(', ');
   }
@@ -100,15 +106,19 @@ class _InfoStripState extends State<InfoStrip>
   @override
   Widget build(BuildContext context) {
     final w = widget;
+    final l = l10n(context);
     final plan = w.plan;
     final eff = plan?.effectiveFocal.round() ?? w.target;
     final left = <Widget>[];
     if (w.failed) {
       left.add(
-        Text('저장 실패', style: FcText.caption.copyWith(color: FcColors.signal)),
+        Text(
+          l.saveFailed,
+          style: FcText.caption.copyWith(color: FcColors.signal),
+        ),
       );
     } else if (w.front) {
-      left.add(Text('전면', style: FcText.readout));
+      left.add(Text(l.front, style: FcText.readout));
     } else {
       if (eff != w.target) {
         left.add(
@@ -123,7 +133,20 @@ class _InfoStripState extends State<InfoStrip>
       }
       left.add(const SizedBox(width: 4));
       left.add(const Text('mm', style: FcText.unit));
-      final lt = InfoStrip.lensText(plan);
+      final alias = focalAlias(l, w.target);
+      if (alias.isNotEmpty) {
+        left.add(const SizedBox(width: 6));
+        left.add(
+          Text(
+            alias.toUpperCase(),
+            style: FcText.engrave.copyWith(
+              color: FcColors.mute,
+              letterSpacing: 1.2,
+            ),
+          ),
+        );
+      }
+      final lt = InfoStrip.lensText(plan, l);
       if (lt.isNotEmpty) {
         left.add(const SizedBox(width: 12));
         left.add(Text(lt, style: FcText.readout));
@@ -131,14 +154,14 @@ class _InfoStripState extends State<InfoStrip>
       if (plan?.limitedWide ?? false) {
         left.add(const SizedBox(width: 10));
         left.add(
-          Text('최대 광각', style: FcText.caption.copyWith(color: FcColors.mute)),
+          Text(l.maxWide, style: FcText.caption.copyWith(color: FcColors.mute)),
         );
       }
       if ((plan?.cropFactor ?? 1) > 1.001) {
         left.add(const SizedBox(width: 10));
         left.add(
           Text(
-            '크롭 ×${plan!.cropFactor.toStringAsFixed(2)}',
+            l.cropX(plan!.cropFactor.toStringAsFixed(2)),
             style: FcText.readout.copyWith(color: FcColors.signal),
           ),
         );
@@ -182,13 +205,13 @@ class _InfoStripState extends State<InfoStrip>
                 child: Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: Text(
-                    '현상 중 ${w.processing}',
+                    l.developing(w.processing),
                     style: FcText.caption.copyWith(color: FcColors.mute),
                   ),
                 ),
               ),
             Semantics(
-              label: '오늘 ${w.shotsToday}장 촬영',
+              label: l.shotsTodaySem(w.shotsToday),
               excludeSemantics: true,
               child: Row(
                 children: [

@@ -27,7 +27,7 @@ class _HarnessState extends State<_Harness> {
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: 360,
-          height: 60,
+          height: FocalRing.height,
           child: FocalRing(
             values: kFocalLengths,
             selected: v,
@@ -115,7 +115,7 @@ void main() {
   testWidgets('숫자 탭 → 그 값으로 이동', (t) async {
     final changes = await _pumpRing(t);
     // 35 선택 시 28 은 x=116
-    await t.tapAt(const Offset(116, 38));
+    await t.tapAt(const Offset(116, 34));
     await t.pumpAndSettle();
     expect(changes, [28]);
     expect(_pos(t), closeTo(1, 1e-9));
@@ -124,7 +124,7 @@ void main() {
   testWidgets('전면 카메라(비활성): 드래그·탭 무시', (t) async {
     final changes = await _pumpRing(t, enabled: false);
     await t.dragFrom(const Offset(180, 30), const Offset(-64, 0));
-    await t.tapAt(const Offset(116, 38));
+    await t.tapAt(const Offset(116, 34));
     await t.pumpAndSettle();
     expect(changes, isEmpty);
     final op = t.widget<Opacity>(
@@ -143,9 +143,9 @@ void main() {
     final handle = t.ensureSemantics();
     final node = t.getSemantics(find.byType(FocalRing));
     expect(node.label, '화각');
-    expect(node.value, '35밀리미터');
-    expect(node.increasedValue, '50밀리미터');
-    expect(node.decreasedValue, '28밀리미터');
+    expect(node.value, '35밀리미터 Story');
+    expect(node.increasedValue, '50밀리미터 Eye');
+    expect(node.decreasedValue, '28밀리미터 Snap');
     handle.dispose();
   });
 }

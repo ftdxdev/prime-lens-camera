@@ -1,6 +1,7 @@
 // 기계식 셔터 버튼 (스펙 5.1-E): 링 74 / 원판 62 / 가공선 48, 눌림 58.
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/fc_tokens.dart';
 
 class ShutterButton extends StatefulWidget {
@@ -27,7 +28,7 @@ class _ShutterButtonState extends State<ShutterButton> {
     return Semantics(
       button: true,
       enabled: !busy,
-      label: '촬영',
+      label: l10n(context).shutter,
       excludeSemantics: true,
       onTap: busy ? null : widget.onFire,
       child: GestureDetector(

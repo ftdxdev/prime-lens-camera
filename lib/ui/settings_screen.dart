@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/calibration.dart';
 import '../core/focal.dart';
 import '../data/app_state.dart';
+import '../l10n/l10n.dart';
 import 'theme/fc_icons.dart';
 import 'theme/fc_tokens.dart';
 import 'widgets/fc_controls.dart';
@@ -21,6 +22,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   AppState get state => widget.state;
+  L get tr => l10n(context);
   bool _rawOpen = false;
 
   @override
@@ -33,25 +35,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           leading: FcIconButton(
             FcIconData.back,
             onTap: () => Navigator.of(context).maybePop(),
-            label: '뒤로',
+            label: tr.back,
           ),
           titleSpacing: 8,
-          title: const Text('설정'),
+          title: Text(tr.settings),
         ),
         body: ListView(
           physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            _header('렌즈 보정', first: true),
+            _header(tr.secLens, first: true),
             ..._deviceSection(),
             _switchRow(
-              '수동 보정 사용',
-              '기기 표·자동 감지 대신 아래 값을 1배 화각으로 써요',
+              tr.manualCal,
+              tr.manualCalSub,
               state.manualOverride,
               state.setManualOverride,
             ),
             RulerSlider(
-              label: '기본 렌즈 환산 화각',
+              label: tr.baseFocal,
               value: state.baseFocal,
               min: 20,
               max: 30,
@@ -63,58 +65,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
               format: (v) => '${v.round()}mm',
               onChanged: (v) => state.setBaseFocal(v.roundToDouble()),
             ),
-            _header('촬영 보조'),
-            _switchRow('3분할 그리드', null, state.showGrid, state.setShowGrid),
+            _header(tr.secAssist),
+            _switchRow(tr.thirdsGrid, null, state.showGrid, state.setShowGrid),
             _switchRow(
-              '프레임 라인 코너',
-              '뷰파인더 네 모서리 표시',
+              tr.frameCorners,
+              tr.frameCornersSub,
               state.frameCornersOn,
               state.setFrameCorners,
             ),
             _switchRow(
-              '볼륨 키로 촬영',
-              '볼륨 업·다운 = 셔터',
+              tr.volumeShutter,
+              tr.volumeShutterSub,
               state.volumeKeyShutter,
               state.setVolumeKeyShutter,
             ),
-            _header('피드백'),
-            _switchRow('햅틱', '다이얼·셔터 진동', state.hapticsOn, state.setHaptics),
-            _valueRow('셔터음', '부드러운 기계식 셔터음 · 국내 촬영음 권고에 따라 끌 수 없어요', '항상 켬'),
-            _header('저장'),
+            _header(tr.secFeedback),
+            _switchRow(
+              tr.haptics,
+              tr.hapticsSub,
+              state.hapticsOn,
+              state.setHaptics,
+            ),
+            _valueRow(tr.shutterSound, tr.shutterSoundSub, tr.alwaysOn),
+            _header(tr.secSave),
             _choiceRow<int?>(
-              title: '저장 해상도',
-              subtitle: '원본은 현상에 몇 초 더 걸려요',
+              title: tr.resolution,
+              subtitle: tr.resolutionSub,
               value: state.maxLongEdge,
               options: kResolutionOptions,
-              label: (r) => r == null ? '원본' : '긴 변 $r',
+              label: (r) => r == null ? tr.resOriginal : tr.resLongEdge(r),
               onChanged: state.setMaxLongEdge,
             ),
             _choiceRow<int>(
-              title: 'JPEG 품질',
+              title: tr.jpegQuality,
               value: state.jpegQuality,
               options: const [80, 92, 98],
               label: (q) => '$q',
               onChanged: state.setJpegQuality,
             ),
-            _header('정보'),
+            _header(tr.secInfo),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Text(
-                '각 화각마다 "그 화각 이하에서 가장 긴 렌즈"를 고르고 나머지는 줌으로 맞춰요. '
-                '폰이 초광각 전환을 허용하지 않으면 24·28mm는 기본 화각까지만 넓어지고, '
-                '최대 줌을 넘으면 저장할 때 가운데를 잘라내요(주황 프레임). '
-                '사진에는 화각·렌즈·필름 정보가 EXIF로 함께 저장돼요.',
+                tr.focalGuide,
                 style: FcText.caption.copyWith(color: FcColors.mute),
               ),
             ),
-            _tapRow('오픈소스 라이선스', '서체 IBM Plex (SIL OFL 1.1) 포함', () {
+            _tapRow(tr.licenses, tr.licensesSub, () {
               showLicensePage(
                 context: context,
-                applicationName: '포칼캠',
+                applicationName: kBrand,
                 applicationVersion: kAppVersion,
               );
             }),
-            _valueRow('포칼캠', 'AI App Company', kAppVersion),
+            _valueRow(tr.appName, 'AI App Company', kAppVersion),
           ],
         ),
       ),
@@ -322,30 +326,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _deviceSection() {
     final c = state.calibration;
     if (c == null) {
-      return [_valueRow('기기 렌즈 정보', '감지 중…', '')];
+      return [_valueRow(tr.deviceLens, tr.detecting, '')];
     }
     final rows = <(String, String)>[
-      ('기종', c.deviceLabel),
-      ('모델 코드', c.device.model),
-      ('보정 출처', c.source.label),
-      ('1배 환산', '${c.wideEq.toStringAsFixed(1)}mm'),
+      (
+        tr.model,
+        c.deviceLabel == koL.unknownModel ? tr.unknownModel : c.deviceLabel,
+      ),
+      (
+        tr.modelCode,
+        c.device.model == koL.unknownModel ? tr.unknownModel : c.device.model,
+      ),
+      (tr.calSource, sourceLabel(tr, c.source)),
+      (tr.eq1x, '${c.wideEq.toStringAsFixed(1)}mm'),
     ];
     return [
-      _table('기기 렌즈 정보', rows),
-      _table('렌즈', [
+      _table(tr.deviceLens, rows),
+      _table(tr.lenses, [
         for (final l in c.lenses)
           (
-            l.kind.label,
+            lensKindLabel(tr, l.kind),
             l.eqMax != null
                 ? '${l.eq.round()}–${l.eqMax!.round()}mm'
                 : '${l.eq.round()}mm',
           ),
       ]),
-      _table('화각별 사용 렌즈', [
+      _table(tr.lensPerFocal, [
         for (final f in kFocalLengths)
           (
             '${f}mm',
-            '${FocalMapper.expectedLens(c.lenses, f.toDouble())?.label ?? '-'}${_digital(c.lenses, f)}',
+            '${_lensLabel(tr, FocalMapper.expectedLens(c.lenses, f.toDouble()))}${_digital(tr, c.lenses, f)}',
           ),
       ]),
       if (c.raw.isNotEmpty) ...[
@@ -353,8 +363,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _rawOpen = !_rawOpen),
           child: _rowShell(
-            title: '자동 감지 원본값',
-            subtitle: '카메라 ${c.raw.length}개',
+            title: tr.rawDetect,
+            subtitle: tr.cameraCount(c.raw.length),
             trailing: FcIcon(
               _rawOpen ? FcIconData.expandLess : FcIconData.expandMore,
               size: 18,
@@ -367,7 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: Text(
-                'ID ${r.id} · ${r.facing}${r.logical ? ' · 논리 멀티' : ''}\n${_rawLine(r)}',
+                'ID ${r.id} · ${r.facing}${r.logical ? ' · ${tr.rawLogical}' : ''}\n${_rawLine(tr, r)}',
                 style: FcText.readout.copyWith(fontSize: 11),
               ),
             ),
@@ -408,15 +418,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
   );
 
-  static String _digital(List<LensSpec> lenses, int f) {
+  static String _lensLabel(L tr, LensSpec? l) =>
+      l == null ? '-' : lensSpecLabel(tr, l);
+
+  static String _digital(L tr, List<LensSpec> lenses, int f) {
     final l = FocalMapper.expectedLens(lenses, f.toDouble());
     if (l == null) return '';
-    if (l.eqMax != null && f >= l.eq && f <= l.eqMax!) return ' 광학';
+    if (l.eqMax != null && f >= l.eq && f <= l.eqMax!) return ' ${tr.optical}';
     final d = f / l.eq;
-    return d > 1.03 ? ' ×${d.toStringAsFixed(2)}' : ' 광학';
+    return d > 1.03 ? ' ×${d.toStringAsFixed(2)}' : ' ${tr.optical}';
   }
 
-  static String _rawLine(CameraChars r) {
+  static String _rawLine(L tr, CameraChars r) {
     final parts = <String>[];
     if (r.focalLengths.isNotEmpty) {
       parts.add(
@@ -425,17 +438,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     if (r.sensorW != null) {
       parts.add(
-        '센서 ${r.sensorW!.toStringAsFixed(2)}×${r.sensorH!.toStringAsFixed(2)}mm',
+        tr.rawSensor(
+          '${r.sensorW!.toStringAsFixed(2)}×${r.sensorH!.toStringAsFixed(2)}',
+        ),
       );
     }
-    if (r.hfov != null) parts.add('가로화각 ${r.hfov!.toStringAsFixed(1)}°');
+    if (r.hfov != null) parts.add(tr.rawHfov(r.hfov!.toStringAsFixed(1)));
     final e = r.eq;
-    if (e != null) parts.add('환산 ${e.toStringAsFixed(1)}mm');
-    if (r.zoomMin != null) parts.add('줌 ${r.zoomMin}–${r.zoomMax}');
+    if (e != null) parts.add(tr.rawEq(e.toStringAsFixed(1)));
+    if (r.zoomMin != null) parts.add(tr.rawZoom('${r.zoomMin}–${r.zoomMax}'));
     for (final p in r.physicals) {
       final pe = p.eq;
       parts.add(
-        '\n  └ 물리 ${p.id}: ${pe == null ? '?' : '${pe.toStringAsFixed(1)}mm'}',
+        '\n  └ ${tr.rawPhysical} ${p.id}: ${pe == null ? '?' : '${pe.toStringAsFixed(1)}mm'}',
       );
     }
     return parts.join(' · ');

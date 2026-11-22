@@ -341,7 +341,7 @@ class ShotMeta {
 
   /// EXIF ImageDescription/UserComment 용 한 줄 (ASCII 만 안전하므로 id 사용).
   String get exifDescription =>
-      'FocalCam ${effectiveFocal}mm (target ${focal}mm) lens=$lensAscii x${digital.toStringAsFixed(2)} crop=${crop.toStringAsFixed(2)} film=$presetId';
+      'Prime Lens Camera ${effectiveFocal}mm (target ${focal}mm) lens=$lensAscii x${digital.toStringAsFixed(2)} crop=${crop.toStringAsFixed(2)} film=$presetId';
 
   String get lensAscii => switch (lens) {
     '초광각' => 'ultrawide',
