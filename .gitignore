@@ -47,3 +47,28 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 /dist/
+
+# --- Repo hygiene (added for GitHub push) ---
+# Signing keys / credentials — never commit
+*.jks
+*.keystore
+*.p12
+*.pem
+*.mobileprovision
+key.properties
+**/android/key.properties
+local.properties
+.env
+.env.*
+*.secret
+google-services.json
+GoogleService-Info.plist
+# Build outputs / packaged apps
+*.apk
+*.aab
+*.ipa
+*.dSYM.zip
+/android/.kotlin/
+.kotlin/
+# Local scratch
+/tmp/

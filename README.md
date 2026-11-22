@@ -1,5 +1,9 @@
 # Prime Lens Camera — v0.4.0
 
+> 작업 기록: [WORKLOG.md](WORKLOG.md) · 변경 내역: [CHANGELOG.md](CHANGELOG.md) · 외부 자료 출처: [CREDITS.md](CREDITS.md)
+>
+> **Prime Lens Camera** — an Android-first Flutter camera app: pick a prime-lens focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) with per-device calibration, shoot through trademark-safe film looks, build your own. Korean/English UI. Not yet tested on real hardware.
+
 화각(24·28·35·50·75mm)을 골라 찍고, 필름 느낌 필터를 직접 만들어 쓰는 안드로이드 카메라 앱입니다. Flutter로 만들었습니다.
 
 - 패키지: `com.aac.primelens` (iOS 번들 id 동일, 앱 이름 `Prime Lens Camera`)
