@@ -18,6 +18,7 @@ Future<void> showFilmSheet(
   required AppState state,
   required ValueChanged<Preset> onEdit,
   required VoidCallback onNew,
+  ValueChanged<Preset>? onLocked,
 }) {
   final h = MediaQuery.sizeOf(context).height * 0.665;
   final d = FcMotion.of(context, FcMotion.sheet);
@@ -52,6 +53,12 @@ Future<void> showFilmSheet(
           onNew();
         },
         onClose: () => Navigator.of(c).pop(),
+        onLocked: onLocked == null
+            ? null
+            : (p) {
+                Navigator.of(c).pop();
+                onLocked(p);
+              },
       ),
     ),
   );
@@ -65,6 +72,9 @@ class FilmSheet extends StatefulWidget {
   final VoidCallback onClose;
   final ThumbCache? cache;
 
+  /// 잠긴(Pro) 필름을 눌렀을 때. 잠긴 칸도 샘플은 그대로 보여주고 자물쇠만 단다.
+  final ValueChanged<Preset>? onLocked;
+
   /// 처음 보여줄 장면 (null 이면 이번 실행에서 마지막으로 본 장면, 기본 거리).
   final SampleScene? initialScene;
   const FilmSheet({
@@ -76,6 +86,7 @@ class FilmSheet extends StatefulWidget {
     required this.onClose,
     this.cache,
     this.initialScene,
+    this.onLocked,
   });
 
   /// 이번 실행 동안 마지막으로 고른 장면 (시트를 다시 열어도 유지).
@@ -361,21 +372,39 @@ class _FilmSheetState extends State<FilmSheet> {
   Widget _cell(int n, Preset p, bool selected, double thumbH, L l) {
     final no = n.toString().padLeft(2, '0');
     final name = presetName(l, p);
+    final locked = widget.state.filmLocked(p);
+    void tap() {
+      if (locked) {
+        FcHaptics.light();
+        widget.onLocked?.call(p);
+      } else {
+        widget.onSelect(p);
+      }
+    }
+
+    void longPress() {
+      if (locked) {
+        widget.onLocked?.call(p);
+      } else {
+        widget.onEdit(p);
+      }
+    }
+
     return Semantics(
       button: true,
       selected: selected,
-      label: '$no $name',
-      hint: l.filmCellHint,
+      label: locked ? l.proLockedSem('$no $name') : '$no $name',
+      hint: locked ? l.proLockedHint : l.filmCellHint,
       excludeSemantics: true,
-      onTap: () => widget.onSelect(p),
-      onLongPress: () => widget.onEdit(p),
+      onTap: tap,
+      onLongPress: longPress,
       child: GestureDetector(
         key: ValueKey('film_${p.id}'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => widget.onSelect(p),
+        onTap: tap,
         onLongPress: () {
           FcHaptics.medium();
-          widget.onEdit(p);
+          longPress();
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,6 +416,23 @@ class _FilmSheetState extends State<FilmSheet> {
                 fit: StackFit.expand,
                 children: [
                   Container(color: FcColors.surface2, child: _thumb(p)),
+                  if (locked)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        key: ValueKey('lock_${p.id}'),
+                        width: 22,
+                        height: 22,
+                        color: FcColors.readoutPlate,
+                        alignment: Alignment.center,
+                        child: const FcIcon(
+                          FcIconData.lock,
+                          size: 14,
+                          color: FcColors.ink,
+                        ),
+                      ),
+                    ),
                   if (selected)
                     Positioned(
                       left: -5,
@@ -424,7 +470,9 @@ class _FilmSheetState extends State<FilmSheet> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FcText.caption.copyWith(
-                      color: selected ? FcColors.signal : FcColors.ink,
+                      color: selected
+                          ? FcColors.signal
+                          : (locked ? FcColors.mute : FcColors.ink),
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
