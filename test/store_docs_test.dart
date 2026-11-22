@@ -96,7 +96,8 @@ void main() {
     expect(md, contains('does not collect'));
     expect(md, contains('Google Play'));
     expect(md, contains('App Store'));
-    expect(md, contains('TODO-CONTACT@example.com'));
+    expect(md, contains('ftdxdev@gmail.com'));
+    expect(md, isNot(contains('TODO-CONTACT')));
     expect(_hits(md), isEmpty);
   });
 
@@ -148,6 +149,36 @@ void main() {
     final pw = RegExp(r'(storePassword|keyPassword)\s*=\s*[^<\s`]');
     for (final f in ['store/RELEASE.md', 'store/PLAY_CONSOLE_SETUP.md']) {
       expect(pw.hasMatch(File(f).readAsStringSync()), isFalse, reason: f);
+    }
+  });
+
+  test('개인정보처리방침 공개 사이트(legal-site/) = 원본 md, 이메일·시행일 포함', () {
+    final md = File('store/privacy-policy.md').readAsStringSync();
+    final ko = File('legal-site/privacy.html').readAsStringSync();
+    final en = File('legal-site/privacy/en.html').readAsStringSync();
+    final index = File('legal-site/index.html').readAsStringSync();
+    for (final page in [ko, en, index]) {
+      expect(page, contains('mailto:ftdxdev@gmail.com'));
+      expect(page, isNot(contains('TODO')));
+    }
+    expect(ko, contains('<html lang="ko">'));
+    expect(en, contains('<html lang="en">'));
+    expect(ko, contains('2026년 11월 22일'));
+    expect(md, contains('2026년 11월 22일'));
+    expect(en, contains('November 22, 2026'));
+    // md 의 각 절 제목이 사이트에도 있어야 함 (재생성 누락 방지)
+    for (final m in RegExp(r'^### (.+)$', multiLine: true).allMatches(md)) {
+      final title = m.group(1)!.replaceAll('&', '&amp;');
+      expect(ko.contains(title) || en.contains(title), isTrue, reason: title);
+    }
+    final url = 'https://primelens-legal.vercel.app/privacy';
+    for (final f in [
+      'store/RELEASE.md',
+      'store/PLAY_CONSOLE_SETUP.md',
+      'store/listing-ko.md',
+      'store/privacy-policy.md',
+    ]) {
+      expect(File(f).readAsStringSync(), contains(url), reason: f);
     }
   });
 }

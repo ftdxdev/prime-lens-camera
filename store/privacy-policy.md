@@ -1,17 +1,16 @@
 # Prime Lens Camera 개인정보처리방침 / Privacy Policy
 
-> **TODO (출시 전 필수)**
-> - 아래 `TODO-CONTACT@example.com` 을 실제 문의 이메일로 바꿉니다 (CEO 결정).
-> - 시행일을 출시일로 바꿉니다.
-> - 이 문서를 공개 URL(예: GitHub Pages 또는 회사 웹사이트)에 올리고, 그 URL을 Play Console '앱 콘텐츠 > 개인정보처리방침'과 App Store Connect에 입력합니다.
+> **공개본**: https://primelens-legal.vercel.app/privacy (한국어) · https://primelens-legal.vercel.app/privacy/en (English)
+> 이 파일이 원본입니다. 고치면 `python3 tool/build_legal_site.py`로 `legal-site/`를 다시 만들고 다시 배포합니다 (`store/RELEASE.md`).
+> 문의 이메일 `ftdxdev@gmail.com`은 대표님 결정(2026-11-22).
 
 ---
 
 ## 한국어
 
-**시행일:** TODO(출시일)
+**시행일:** 2026년 11월 22일
 **운영자:** AI App Company
-**문의:** TODO-CONTACT@example.com ← TODO: 실제 이메일로 교체
+**문의:** ftdxdev@gmail.com
 
 Prime Lens Camera(이하 '앱')는 이용자의 개인정보를 수집하지 않습니다.
 
@@ -53,9 +52,9 @@ Prime Lens Camera(이하 '앱')는 이용자의 개인정보를 수집하지 않
 
 ## English
 
-**Effective date:** TODO (launch date)
+**Effective date:** November 22, 2026
 **Operator:** AI App Company
-**Contact:** TODO-CONTACT@example.com ← TODO: replace with the real address
+**Contact:** ftdxdev@gmail.com
 
 Prime Lens Camera (the "App") does not collect personal data.
 

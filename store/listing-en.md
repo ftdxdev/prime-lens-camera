@@ -1,5 +1,7 @@
 # Google Play store listing — English (en-US)
 
+> Contact email: `ftdxdev@gmail.com` · Privacy policy: https://primelens-legal.vercel.app/privacy/en (Korean: https://primelens-legal.vercel.app/privacy; entered under Play Console › App content, not in the description)
+
 > Paste the text inside each code block as-is. Length limits (title 30, short description 80, full description 4,000) and the trademark blocklist are checked by `test/store_docs_test.dart`.
 > Trademarks: never use film or camera brand names (film makers, camera makers, film product names) in the title, descriptions, screenshots or keywords.
 
@@ -53,7 +55,7 @@ Not a subscription. Buy once and keep it on every device with the same Google ac
 · Android 7.0 or later. Auto-detection is most accurate on phones whose makers expose camera details.
 · Full-resolution saving is available in Settings; the default is a 4096 px long edge.
 
-Contact: TODO (support email)
+Contact: ftdxdev@gmail.com
 ```
 
 ## Category and tags (suggested)
