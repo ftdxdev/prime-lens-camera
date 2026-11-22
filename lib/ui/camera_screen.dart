@@ -86,7 +86,16 @@ class _CameraScreenState extends State<CameraScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     s.addListener(_onState);
-    HardwareKeyboard.instance.addHandler(_onKey);
+    if (Platform.isAndroid) {
+      _volumeChannel.setMethodCallHandler((call) async {
+        if (call.method == 'shutter' && mounted && _foreground &&
+            s.volumeKeyShutter && ModalRoute.of(context)?.isCurrent == true) {
+          _fire();
+        }
+      });
+    } else {
+      HardwareKeyboard.instance.addHandler(_onKey);
+    }
     _lastCalib = s.calibration;
     if (widget.demoPreview != null) {
       _minZoom = widget.demoMinZoom;
@@ -101,7 +110,12 @@ class _CameraScreenState extends State<CameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    HardwareKeyboard.instance.removeHandler(_onKey);
+    if (Platform.isAndroid) {
+      _volumeChannel.setMethodCallHandler(null);
+      _setNativeVolumeKeys(false);
+    } else {
+      HardwareKeyboard.instance.removeHandler(_onKey);
+    }
     s.removeListener(_onState);
     _focusTimer?.cancel();
     _failTimer?.cancel();
@@ -110,8 +124,38 @@ class _CameraScreenState extends State<CameraScreen>
     super.dispose();
   }
 
+  static const _volumeChannel = MethodChannel('com.aac.primelens/volume');
+  bool _currentRoute = false;
+  bool? _nativeEnabled;
+  bool get _foreground =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _currentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    _syncVolumeKeys();
+  }
+
+  void _syncVolumeKeys() {
+    if (!Platform.isAndroid) return;
+    final enabled = _currentRoute && _foreground && s.volumeKeyShutter;
+    if (_nativeEnabled == enabled) return;
+    _nativeEnabled = enabled;
+    _setNativeVolumeKeys(enabled);
+  }
+
+  Future<void> _setNativeVolumeKeys(bool enabled) async {
+    try {
+      await _volumeChannel.invokeMethod<void>('enable', enabled);
+    } on MissingPluginException {
+      // Widget tests run without the Android activity.
+    }
+  }
+
   Object? _lastCalib;
   void _onState() {
+    _syncVolumeKeys();
     if (!identical(s.calibration, _lastCalib)) {
       _lastCalib = s.calibration;
       _applyFocal();
@@ -121,6 +165,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
+    _syncVolumeKeys();
     final c = _ctrl;
     if (st == AppLifecycleState.inactive || st == AppLifecycleState.paused) {
       if (c != null) {
