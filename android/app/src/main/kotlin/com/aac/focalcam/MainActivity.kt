@@ -4,7 +4,10 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
-import android.media.MediaActionSound
+import android.media.AudioAttributes
+import android.media.SoundPool
+import io.flutter.FlutterInjector
+import java.io.File
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,14 +20,38 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val channel = "com.aac.focalcam/device"
 
-    /** 시스템 셔터음 (음원 라이선스 문제 없음). 앱 시작 시 미리 로드. */
-    private val shutterSound: MediaActionSound by lazy {
-        MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) }
+    /**
+     * 셔터음: 앱에 넣은 부드러운 합성 음원(assets/sounds/shutter.wav, 직접 합성 → CREDITS.md)을
+     * 저지연 SoundPool 로 시스템 효과음(sonification) 스트림에 재생한다.
+     * MediaActionSound 는 시스템 강제 음량이라 기본 카메라보다 크게 들려서 교체 (v0.4.0).
+     */
+    private var soundPool: SoundPool? = null
+    private var shutterId = 0
+    private var shutterReady = false
+
+    private fun loadShutterSound() {
+        if (soundPool != null) return
+        val pool = SoundPool.Builder()
+            .setMaxStreams(2)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .build()
+        pool.setOnLoadCompleteListener { _, _, status -> shutterReady = status == 0 }
+        soundPool = pool
+        // flutter_assets 는 압축될 수 있어 openFd 대신 캐시 파일로 복사해 로드
+        val key = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset("assets/sounds/shutter.wav")
+        val out = File(cacheDir, "fc_shutter.wav")
+        assets.open(key).use { input -> out.outputStream().use { input.copyTo(it) } }
+        shutterId = pool.load(out.absolutePath, 1)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        try { shutterSound } catch (_: Exception) {}
+        try { loadShutterSound() } catch (_: Exception) {}
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDeviceInfo" -> result.success(
@@ -45,8 +72,14 @@ class MainActivity : FlutterActivity() {
                 }
                 "playShutterSound" -> {
                     try {
-                        shutterSound.play(MediaActionSound.SHUTTER_CLICK)
-                        result.success(true)
+                        val pool = soundPool
+                        if (pool != null && shutterReady) {
+                            // 음원 자체를 기본 셔터음보다 약 8dB 작게 만들었으므로 볼륨은 1.0
+                            pool.play(shutterId, 1f, 1f, 1, 0, 1f)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
                     } catch (e: Exception) {
                         result.success(false)
                     }
@@ -116,7 +149,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        try { shutterSound.release() } catch (_: Exception) {}
+        try { soundPool?.release(); soundPool = null } catch (_: Exception) {}
         super.onDestroy()
     }
 }

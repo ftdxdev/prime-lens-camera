@@ -8,7 +8,7 @@ import 'theme/fc_tokens.dart';
 import 'widgets/fc_controls.dart';
 import 'widgets/ruler_slider.dart';
 
-const kAppVersion = '0.3.0';
+const kAppVersion = '0.4.0';
 
 /// 설정 (스펙 5.5): 섹션 머리, 사각 토글, 드롭다운 시트, 눈금자 슬라이더.
 class SettingsScreen extends StatefulWidget {
@@ -79,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             _header('피드백'),
             _switchRow('햅틱', '다이얼·셔터 진동', state.hapticsOn, state.setHaptics),
-            _valueRow('셔터음', '국내 촬영음 권고에 따라 끌 수 없어요', '항상 켬'),
+            _valueRow('셔터음', '부드러운 기계식 셔터음 · 국내 촬영음 권고에 따라 끌 수 없어요', '항상 켬'),
             _header('저장'),
             _choiceRow<int?>(
               title: '저장 해상도',

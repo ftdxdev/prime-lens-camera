@@ -1,5 +1,4 @@
 import AVFoundation
-import AudioToolbox
 import Flutter
 import UIKit
 
@@ -23,6 +22,23 @@ import UIKit
 /// 포칼캠 네이티브 채널 (iOS): 기기 식별자(iPhone19,2 등)와 렌즈별 가로 화각을 Dart 로 넘긴다.
 /// 35mm 환산은 Dart(lib/core/calibration.dart, equivalentFromHorizontalFov)에서 계산한다.
 /// 주의: 이 파일은 리눅스 박스에서 빌드/검증하지 못했다 (Xcode 필요).
+enum FocalCamShutter {
+  static var player: AVAudioPlayer? = {
+    let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/shutter.wav")
+    guard let path = Bundle.main.path(forResource: key, ofType: nil) else { return nil }
+    try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+    let p = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
+    p?.prepareToPlay()
+    return p
+  }()
+
+  static func play() -> Bool {
+    guard let p = player else { return false }
+    p.currentTime = 0
+    return p.play()
+  }
+}
+
 enum FocalCamDeviceChannel {
   static var channel: FlutterMethodChannel?
 
@@ -38,8 +54,8 @@ enum FocalCamDeviceChannel {
           "system": UIDevice.current.systemVersion,
         ])
       case "playShutterSound":
-        AudioServicesPlaySystemSound(1108) // 시스템 카메라 셔터음
-        result(true)
+        // 앱에 넣은 부드러운 합성 셔터음 (시스템 셔터음 1108 보다 작게). ambient = 무음 스위치 따름
+        result(FocalCamShutter.play())
       case "getCameraCharacteristics":
         result(readCameras())
       default:
