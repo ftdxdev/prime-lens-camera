@@ -97,6 +97,7 @@ class _PrimeLensAppState extends State<PrimeLensApp> {
       ],
       supportedLocales: kSupportedLocales,
       localeListResolutionCallback: (locales, _) => resolveAppLocale(locales),
+      navigatorObservers: [cameraRouteObserver],
       home: CameraScreen(state: widget.state),
     );
   }

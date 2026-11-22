@@ -52,9 +52,9 @@ void main() {
     expect(kr, lessThanOrEqualTo(-5)); // 여유 헤드룸, 찢어지는 소리 방지
   });
 
-  test('셔터음 설명 = 실제 동작 (한국 밖: 시스템 음량·무음 모드를 따름)', () {
-    // 한국 밖 — 안드로이드: 시스템 효과음 스트림, iOS: ambient 카테고리 → 둘 다 무음 모드에서 조용해짐.
-    // 한국 동작은 shutter_region_test.dart.
+  test('셔터음 설명 = 실제 동작 (강제 아닌 지역: 벨소리에서만, 무음·진동은 무음)', () {
+    // 강제 아닌 지역 — 안드로이드: 벨소리에서만 효과음 스트림, iOS: ambient 카테고리.
+    // 강제 지역 동작은 shutter_region_test.dart.
     final kt = File(
       'android/app/src/main/kotlin/com/aac/primelens/MainActivity.kt',
     ).readAsStringSync();

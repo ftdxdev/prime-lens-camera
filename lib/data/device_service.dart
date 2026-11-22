@@ -68,7 +68,7 @@ class DeviceService {
     );
   }
 
-  /// 앱 셔터음. [enforced] 면 한국 기준(무음·진동 모드에서도 표준 크기)으로 낸다.
+  /// 앱 셔터음. [enforced] 면 강제 지역/기기(무음에서도 기본 카메라와 같은 크기).
   /// 실패해도 조용히 넘어간다.
   static Future<void> playShutterSound({bool enforced = false}) async {
     try {

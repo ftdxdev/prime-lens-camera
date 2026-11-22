@@ -39,7 +39,7 @@ Calm documentary color, warm negative, punchy slide, low-key cinema, fine-grain 
 
 ■ Feels like a camera
 · A focal ring and film dial that click into place, with haptics
-· A soft mechanical shutter sound, quieter than the stock camera (follows system volume and silent mode)
+· A mechanical shutter sound at the same level as the stock camera (plays in silent mode where the law requires it)
 · Volume-key shutter, rule-of-thirds grid, frame lines
 · A clean viewfinder with nothing printed over your photo
 

@@ -12,6 +12,13 @@ Dates are KST (UTC+9). See [WORKLOG.md](WORKLOG.md) for background and decisions
 - Public contact email is now `ftdxdev@gmail.com` (privacy policy, store listings, Play Console guide); privacy policy effective date set to 2026-11-22.
 - `store/RELEASE.md`, `store/PLAY_CONSOLE_SETUP.md`, listing and data-safety docs now carry the policy URL. Tests check the site matches the source policy.
 
+## [0.5.2+8] - 2026-11-23
+CEO correction after 0.5.1 internal testing: shutter loudness was never meant to follow media/ringer volume. Volume keys should take a photo.
+
+### Fixed
+- **Shutter loudness matches the stock camera.** In regions/devices that require a shutter sound (Korea, Japan, or `mustPlayShutterSound` / `canDisableShutterSound == false`), the click always plays on `FLAG_AUDIBILITY_ENFORCED` at sample level 1.0, including ringer-normal (reverts the 0.5.1 sonification-stream change). Elsewhere: no sound in silent/vibrate; ringer-normal uses the sonification stream like stock. Playback uses `shutter_kr.wav` (−6 dBFS, same 50ms-window RMS as AOSP `camera_click.ogg`; the quieter −14 dBFS `shutter.wav` is no longer played). Custom WAV and `MediaActionSound` still never play together; capture stays re-entry guarded. The 0.5.1 live-preview-behind-sheet fix is unchanged.
+- **Volume-key shutter** (already present since `4df763c`) now only intercepts keys on the live capture screen when the camera is ready, so volume still changes in the editor and Settings. A press is one shot (long-press repeats are ignored). Film/Pro sheets on the capture screen ignore the press (no photo, no volume change). Settings/editor routes use a `RouteObserver` so intercept is released.
+
 ## [0.5.1+7] - 2026-11-23
 Internal-test fixes from a real Android device (v0.5.0+6).
 

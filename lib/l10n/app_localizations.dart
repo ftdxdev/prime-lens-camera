@@ -1072,7 +1072,7 @@ abstract class L {
   /// No description provided for @volumeShutterSub.
   ///
   /// In ko, this message translates to:
-  /// **'볼륨 업·다운 = 셔터'**
+  /// **'촬영 화면에서 볼륨 업·다운으로 사진을 찍어요. 길게 눌러도 한 장만 찍혀요'**
   String get volumeShutterSub;
 
   /// No description provided for @secFeedback.
@@ -1102,7 +1102,7 @@ abstract class L {
   /// No description provided for @shutterSoundSub.
   ///
   /// In ko, this message translates to:
-  /// **'부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요'**
+  /// **'벨소리 모드에서는 기본 카메라와 같은 크기로 나고, 무음·진동 모드에서는 나지 않아요'**
   String get shutterSoundSub;
 
   /// No description provided for @followsSystem.
@@ -1114,8 +1114,14 @@ abstract class L {
   /// No description provided for @shutterSoundSubKr.
   ///
   /// In ko, this message translates to:
-  /// **'한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요'**
+  /// **'기본 카메라와 같은 크기 · 한국 기준(TTA 표준)이라 무음·진동 모드에서도 나요'**
   String get shutterSoundSubKr;
+
+  /// No description provided for @shutterSoundSubEnforced.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 카메라와 같은 크기 · 무음·진동 모드에서도 나요'**
+  String get shutterSoundSubEnforced;
 
   /// No description provided for @shutterAlwaysOn.
   ///

@@ -23,10 +23,10 @@ import UIKit
 /// 35mm 환산은 Dart(lib/core/calibration.dart, equivalentFromHorizontalFov)에서 계산한다.
 /// 주의: 이 파일은 리눅스 박스에서 빌드/검증하지 못했다 (Xcode 필요).
 
-/// 셔터음.
-/// - 한국 밖: shutter.wav, 오디오 세션 `.ambient` → 무음 스위치·음량을 따른다.
-/// - 한국(enforced): shutter_kr.wav(+8dB), 세션 `.playback` → 무음 스위치를 무시한다 (TTA 표준).
-///   iOS 는 앱이 미디어 음량을 정할 수 없어 크기는 사용자의 음량 버튼 설정을 따른다 (한계, WORKLOG).
+/// 셔터음. 재생 음원은 기본 카메라와 같은 크기의 shutter_kr.wav (−6 dBFS, AOSP 와 RMS 동일).
+/// - 비강제: 세션 `.ambient` → 무음 스위치가 켜져 있으면 소리가 안 난다.
+/// - 강제(한국·일본 등): 세션 `.playback` → 무음 스위치를 무시한다.
+///   iOS 는 FLAG_AUDIBILITY_ENFORCED 가 없어 크기가 기기 음량을 따를 수 있다 (한계).
 ///   `.mixWithOthers` 로 다른 앱의 음악은 끊지 않는다.
 enum PrimeLensShutter {
   /// nil = 아직 세션 카테고리를 정하지 않음 (첫 재생·prepare 때 설정).
@@ -51,8 +51,10 @@ enum PrimeLensShutter {
 
   static func play(enforced requested: Bool) -> Bool {
     if requested != enforced { setEnforced(requested) }
-    guard let p = (requested ? krPlayer : player) else { return false }
+    // 기본 카메라와 같은 크기. 이전의 더 작은 shutter.wav 는 쓰지 않는다.
+    guard let p = krPlayer ?? player else { return false }
     p.currentTime = 0
+    p.volume = 1
     return p.play()
   }
 

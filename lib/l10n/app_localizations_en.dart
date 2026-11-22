@@ -543,7 +543,8 @@ class LEn extends L {
   String get volumeShutter => 'Volume-key shutter';
 
   @override
-  String get volumeShutterSub => 'Volume up/down takes a photo';
+  String get volumeShutterSub =>
+      'On the capture screen, volume up/down takes a photo. A long press still takes one shot';
 
   @override
   String get secFeedback => 'Feedback';
@@ -559,14 +560,18 @@ class LEn extends L {
 
   @override
   String get shutterSoundSub =>
-      'Soft mechanical click · follows system volume and silent/vibrate mode';
+      'Same level as the stock camera when the ringer is on · silent/vibrate plays no sound';
 
   @override
   String get followsSystem => 'System';
 
   @override
   String get shutterSoundSubKr =>
-      'Korea (TTA standard): plays even in silent/vibrate mode';
+      'Same level as the stock camera · Korea (TTA standard), plays even in silent/vibrate mode';
+
+  @override
+  String get shutterSoundSubEnforced =>
+      'Same level as the stock camera · plays even in silent/vibrate mode';
 
   @override
   String get shutterAlwaysOn => 'Always on';

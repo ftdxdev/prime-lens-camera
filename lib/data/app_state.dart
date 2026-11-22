@@ -118,8 +118,8 @@ class AppState extends ChangeNotifier {
   bool volumeKeyShutter = true;
 
   /// 앱 설정에서 셔터음을 끄는 옵션은 없다.
-  /// - 한국 밖: 시스템 효과음 스트림 → 시스템 음량·무음·진동 모드를 따른다.
-  /// - 한국: TTA 표준(TTAK.KO-06.0063/R2)에 맞춰 무음·진동 모드에서도 낸다 (대표님 결정 2026-11-22).
+  /// - 강제 지역/기기(한국·일본, mustPlayShutterSound): 기본 카메라와 같은 크기로 항상 냄.
+  /// - 그 외: 벨소리 모드에서만 기본 카메라와 같은 크기로, 무음·진동에서는 무음.
   /// 지역 판단은 lib/core/shutter_policy.dart.
   bool get shutterSoundOn => true;
 
@@ -131,7 +131,8 @@ class AppState extends ChangeNotifier {
 
   void setShutterRegion(ShutterRegion r) {
     if (r.country == shutterRegion.country &&
-        r.source == shutterRegion.source) {
+        r.source == shutterRegion.source &&
+        r.deviceForcesShutter == shutterRegion.deviceForcesShutter) {
       return;
     }
     shutterRegion = r;
@@ -141,7 +142,10 @@ class AppState extends ChangeNotifier {
   /// 네이티브 단서로 지역을 다시 판단한다. 단서가 하나도 없으면 지금 추정을 유지.
   Future<void> refreshShutterRegion(Future<RegionHints> Function() load) async {
     final r = resolveShutterRegion(await load());
-    if (r.source != RegionSource.unknown) setShutterRegion(r);
+    // 국가는 몰라도 기기가 셔터음을 강제하면 반영한다.
+    if (r.source != RegionSource.unknown || r.deviceForcesShutter == true) {
+      setShutterRegion(r);
+    }
   }
 
   int _shotsToday = 0;

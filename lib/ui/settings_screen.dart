@@ -91,7 +91,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             state.shutterEnforced
                 ? _valueRow(
                     tr.shutterSound,
-                    tr.shutterSoundSubKr,
+                    state.shutterRegion.isKorea
+                        ? tr.shutterSoundSubKr
+                        : tr.shutterSoundSubEnforced,
                     tr.shutterAlwaysOn,
                   )
                 : _valueRow(

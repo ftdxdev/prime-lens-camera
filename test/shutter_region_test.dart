@@ -71,9 +71,29 @@ void main() {
     });
 
     test('SIM·망 없음 + 다른 시간대 → 지역 설정', () {
-      expect(r(tz: 'Asia/Tokyo', loc: 'KR').isKorea, isTrue);
-      expect(r(tz: 'Asia/Tokyo', loc: 'KR').source, RegionSource.locale);
+      expect(r(tz: 'America/New_York', loc: 'KR').isKorea, isTrue);
+      expect(r(tz: 'America/New_York', loc: 'KR').source, RegionSource.locale);
       expect(r(tz: 'Europe/Paris', loc: 'FR').isKorea, isFalse);
+    });
+
+    test('일본: SIM·시간대·지역 설정으로 JP, 강제 모드', () {
+      expect(r(sim: 'jp').country, 'JP');
+      expect(r(sim: 'jp').isJapan, isTrue);
+      expect(r(sim: 'jp').mode, ShutterSoundMode.enforced);
+      expect(r(tz: 'Asia/Tokyo').country, 'JP');
+      expect(r(tz: 'Asia/Tokyo').source, RegionSource.timeZone);
+      expect(r(loc: 'JP').isJapan, isTrue);
+    });
+
+    test('기기가 셔터음을 강제하면 국가가 US 여도 강제 모드', () {
+      final x = resolveShutterRegion(
+        const RegionHints(simCountry: 'us', deviceForcesShutter: true),
+      );
+      expect(x.country, 'US');
+      expect(x.isKorea, isFalse);
+      expect(x.deviceForcesShutter, isTrue);
+      expect(x.requiresShutterSound, isTrue);
+      expect(x.mode, ShutterSoundMode.enforced);
     });
 
     test('iOS 처럼 SIM/망 단서가 없을 때: 시간대·지역만으로 판단', () {
@@ -99,7 +119,9 @@ void main() {
       });
       expect(h.simCountry, 'kr');
       expect(h.timeZone, 'Asia/Seoul');
+      expect(h.deviceForcesShutter, isTrue);
       expect(resolveShutterRegion(h).isKorea, isTrue);
+      expect(resolveShutterRegion(h).mode, ShutterSoundMode.enforced);
     });
   });
 
@@ -134,6 +156,15 @@ void main() {
       expect(s.shutterEnforced, isTrue);
       expect(s.shutterRegion.source, RegionSource.locale);
     });
+
+    test('국가 단서 없이 기기 강제만 있어도 강제 모드로 갱신', () async {
+      final s = await state();
+      await s.refreshShutterRegion(
+        () async => const RegionHints(deviceForcesShutter: true),
+      );
+      expect(s.shutterEnforced, isTrue);
+      expect(s.shutterRegion.deviceForcesShutter, isTrue);
+    });
   });
 
   group('설정 문구 = 지역별 동작', () {
@@ -162,8 +193,23 @@ void main() {
         _app(SettingsScreen(state: s), locale: const Locale('en')),
       );
       expect(find.text('System'), findsOneWidget);
-      expect(find.textContaining('follows system volume'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Same level as the stock camera when the ringer is on',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Always on'), findsNothing);
+    });
+
+    testWidgets('일본: 항상 켬 + 기본 카메라와 같은 크기', (t) async {
+      await t.binding.setSurfaceSize(const Size(360, 2400));
+      final s = await state('jp');
+      await t.pumpWidget(_app(SettingsScreen(state: s)));
+      expect(find.text('항상 켬'), findsOneWidget);
+      expect(find.textContaining('기본 카메라와 같은 크기'), findsOneWidget);
+      expect(find.textContaining('무음·진동 모드에서도'), findsOneWidget);
+      expect(find.text('시스템 설정'), findsNothing);
     });
 
     test('ko/en 문구: 한국은 무음에서도, 밖은 시스템을 따름', () {
@@ -173,7 +219,10 @@ void main() {
           jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map;
       expect(ko['shutterSoundSubKr'], contains('무음·진동 모드에서도'));
       expect(ko['shutterSoundSubKr'], contains('TTA'));
+      expect(ko['shutterSoundSubKr'], contains('기본 카메라와 같은 크기'));
+      expect(ko['shutterSoundSubEnforced'], contains('기본 카메라와 같은 크기'));
       expect(en['shutterSoundSubKr'], contains('silent'));
+      expect(en['shutterSoundSubEnforced'], contains('stock camera'));
       expect(en['shutterAlwaysOn'], 'Always on');
     });
   });
@@ -184,17 +233,19 @@ void main() {
     ).readAsStringSync();
     final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
 
-    test('안드로이드: 한국 무음은 강제/알람 스트림, 벨소리는 효과음 스트림, 단서는 SIM·망·시간대·지역', () {
+    test('안드로이드: 강제는 벨소리와 관계없이 강제 스트림, 비강제의 무음은 무음, 단서는 SIM·망·시간대·지역', () {
       expect(kt, contains('FLAG_AUDIBILITY_ENFORCED'));
       expect(kt, contains('USAGE_ALARM'));
       expect(kt, contains('mustPlayShutterSound'));
+      expect(kt, contains('canDisableShutterSound'));
       expect(kt, contains('RINGER_MODE_NORMAL'));
-      expect(kt, contains('벨소리 모드에서는 강제 스트림을 쓰지 않는다'));
+      expect(kt, contains('벨소리·무음과 관계없이 강제 스트림'));
+      expect(kt, isNot(contains('벨소리 모드에서는 강제 스트림을 쓰지 않는다')));
       expect(kt, contains('simCountryIso'));
       expect(kt, contains('networkCountryIso'));
       expect(kt, contains('shutter_kr.wav'));
-      // 한국 밖은 그대로 시스템 효과음 스트림
       expect(kt, contains('USAGE_ASSISTANCE_SONIFICATION'));
+      expect(kt, contains('무음·진동이면 재생하지 않는다'));
       // 사용자 음량 설정을 앱이 바꾸지 않는다
       expect(kt, isNot(contains('setStreamVolume')));
     });

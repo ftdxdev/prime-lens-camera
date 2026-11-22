@@ -29,6 +29,8 @@ class MainActivity : FlutterActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val key = event.keyCode
+        // 촬영 화면(volumeShutterEnabled): 업/다운 모두 셔터. 시스템 음량은 바꾸지 않는다.
+        // 길게 눌러 반복(repeatCount>0)돼도 한 장만. 시트 열림 여부는 Dart 가 무시한다.
         if (key == KeyEvent.KEYCODE_VOLUME_UP || key == KeyEvent.KEYCODE_VOLUME_DOWN) {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
@@ -53,27 +55,24 @@ class MainActivity : FlutterActivity() {
     private val channel = "com.aac.primelens/device"
 
     /**
-     * 셔터음: 앱에 넣은 부드러운 합성 음원(직접 합성 → CREDITS.md, tool/synth_shutter.py)을 저지연 SoundPool 로 재생.
+     * 셔터음: 합성 음원(CREDITS.md, tool/synth_shutter.py)을 저지연 SoundPool 로 재생.
+     * 크기는 기본 카메라에 맞춘다. 재생 음원은 항상 assets/sounds/shutter_kr.wav
+     * (피크 −6 dBFS). AOSP 기본 camera_click.ogg 와 50ms 창 RMS 가 같다
+     * (비교 측정만 했고 AOSP 파일은 포함하지 않음). shutter.wav(−14 dBFS)는
+     * 이전 "더 조용한" 버전이며 지금은 재생하지 않는다.
      *
-     * - 한국 밖 (enforced=false): assets/sounds/shutter.wav (AOSP 기본음보다 약 8dB 작게) 를
-     *   시스템 효과음(USAGE_ASSISTANCE_SONIFICATION) 스트림으로 → 시스템 음량·무음·진동 모드를 따른다.
-     * - 한국 (enforced=true, TTA 표준 TTAK.KO-06.0063/R2: 무음 모드에서도 60~68 dBA):
-     *   assets/sounds/shutter_kr.wav (+8dB, AOSP 기본 셔터음과 같은 크기) 를
-     *   1) 벨소리 모드: 일반 효과음 스트림(USAGE_ASSISTANCE_SONIFICATION) — 시스템 음량을 따름.
-     *      (예전엔 벨소리에서도 FLAG_AUDIBILITY_ENFORCED 를 써서 음량이 고정·과하게 들릴 수 있었음)
-     *   2) 무음·진동 + 기기가 셔터음을 강제하면(국내 출시폰, API 33+ mustPlayShutterSound)
-     *      FLAG_AUDIBILITY_ENFORCED (= STREAM_SYSTEM_ENFORCED)
-     *   3) 무음·진동 + 강제 아님(해외 구매폰 등) 알람(USAGE_ALARM) 스트림 → 무음 모드에서도 울림.
-     *      이때 크기는 사용자의 알람 음량을 따른다 (앱이 사용자 음량 설정을 바꾸지는 않음).
-     *   시스템 MediaActionSound 는 커스텀 음원이 아직 안 올랐을 때만 쓴다. 커스텀과 겹쳐 두 번
-     *   나지 않게, 풀이 준비되면 시스템 클릭은 재생하지 않는다.
-     *   dBA 는 기기·케이스마다 달라 앱이 잴 수 없다 → 실기기 측정 필요 (WORKLOG).
+     * - 강제 (Dart enforced, 또는 mustPlayShutterSound / canDisableShutterSound==false):
+     *   벨소리·무음·진동 모두 FLAG_AUDIBILITY_ENFORCED 로 재생해 기본 카메라와
+     *   같은 고정 크기를 쓴다. 강제 스트림이 없는 일부 기기는 알람 스트림으로 재시도.
+     * - 그 외: 무음·진동이면 재생하지 않는다. 벨소리 모드면 같은 음원을
+     *   USAGE_ASSISTANCE_SONIFICATION 으로 재생(기본 카메라처럼 효과음 음량).
+     * - MediaActionSound 는 커스텀 음원이 아직 안 올랐을 때만 쓰고, 커스텀과
+     *   겹쳐 두 번 나지 않게 한다. dBA 는 실기기 측정이 필요하다.
      */
     private var soundPool: SoundPool? = null
     private var enforcedPool: SoundPool? = null
     private var alarmPool: SoundPool? = null
     private var shutterId = 0
-    private var sonificationKrId = 0
     private var enforcedId = 0
     private var alarmId = 0
     private val readyIds = mutableSetOf<Int>()
@@ -112,9 +111,8 @@ class MainActivity : FlutterActivity() {
                 .build()
         )
         soundPool = normal
-        shutterId = normal.load(assetToCache("assets/sounds/shutter.wav", "fc_shutter.wav").absolutePath, 1)
-        // 한국·벨소리 모드: 같은 효과음 스트림으로 kr 음원(음량은 시스템 따름)
-        sonificationKrId = normal.load(assetToCache("assets/sounds/shutter_kr.wav", "fc_shutter_kr.wav").absolutePath, 1)
+        // 기본 카메라와 같은 크기(−6 dBFS). 비강제 지역·벨소리 모드에서 쓴다.
+        shutterId = normal.load(assetToCache("assets/sounds/shutter_kr.wav", "fc_shutter_kr.wav").absolutePath, 1)
     }
 
     /** 한국용 강제·알람 풀. 엔진 시작 때와 prepareShutter 에서 호출. */
@@ -140,27 +138,41 @@ class MainActivity : FlutterActivity() {
         alarmId = alarm.load(kr, 1)
     }
 
-    /** 기기가 셔터음을 강제하는지 (API 33+ 만 알 수 있음, 그 전은 null = 모름). */
-    private fun deviceForcesShutterSound(): Boolean? =
-        if (Build.VERSION.SDK_INT >= 33) MediaActionSound.mustPlayShutterSound() else null
+    /** 기기가 셔터음을 강제하는지 (끄지 못하는지). API 33+ 는 mustPlayShutterSound, 그 전은 CameraInfo.canDisableShutterSound. */
+    @Suppress("DEPRECATION")
+    private fun deviceForcesShutterSound(): Boolean? {
+        if (Build.VERSION.SDK_INT >= 33) return MediaActionSound.mustPlayShutterSound()
+        return try {
+            val n = android.hardware.Camera.getNumberOfCameras()
+            var forced = false
+            for (i in 0 until n) {
+                val info = android.hardware.Camera.CameraInfo()
+                android.hardware.Camera.getCameraInfo(i, info)
+                if (!info.canDisableShutterSound) forced = true
+            }
+            forced
+        } catch (_: Exception) {
+            null
+        }
+    }
 
-    private fun playShutter(enforced: Boolean): Boolean {
-        if (!enforced) {
-            // 음원 자체를 기본 셔터음보다 약 8dB 작게 만들었으므로 볼륨은 1.0
-            return playLoaded(soundPool, shutterId)
+    private fun playShutter(dartEnforced: Boolean): Boolean {
+        // 기기/지역이 강제하면 벨소리·무음과 관계없이 강제 스트림. 음량은 샘플 1.0.
+        val enforced = dartEnforced || deviceForcesShutterSound() == true
+        if (enforced) {
+            loadEnforcedShutterSound()
+            if (playLoaded(enforcedPool, enforcedId)) return true
+            // 강제 스트림이 없거나 아직 안 오른 기기: 알람 스트림으로 무음에서도 냄.
+            if (playLoaded(alarmPool, alarmId)) return true
+            val sys = systemShutter ?: MediaActionSound().also { systemShutter = it }
+            sys.play(MediaActionSound.SHUTTER_CLICK)
+            return true
         }
-        loadEnforcedShutterSound()
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val ringerNormal = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
-        // 벨소리 모드에서는 강제 스트림을 쓰지 않는다 (음량 고정·과대 출력 방지).
-        // 무음·진동에서만 강제/알람 스트림으로 TTA 를 맞춘다.
-        val (pool, id) = when {
-            ringerNormal -> soundPool to sonificationKrId
-            deviceForcesShutterSound() == true -> enforcedPool to enforcedId
-            else -> alarmPool to alarmId
-        }
-        if (playLoaded(pool, id)) return true
-        // 커스텀 음원이 아직 없으면(첫 수 ms) 시스템 클릭으로 한 번만. 커스텀과 동시에 재생하지 않음.
+        // 강제 아닌 지역: 무음·진동에서는 소리 없음.
+        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
+        if (playLoaded(soundPool, shutterId)) return true
+        // 커스텀 음원이 아직 없으면 시스템 클릭 한 번만. 커스텀과 동시에 재생하지 않음.
         val sys = systemShutter ?: MediaActionSound().also { systemShutter = it }
         sys.play(MediaActionSound.SHUTTER_CLICK)
         return true
