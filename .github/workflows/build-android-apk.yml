@@ -1,0 +1,36 @@
+name: Build Android APK
+on:
+  push:
+    branches: [build/prime-lens-apk]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/checkout@v4
+        with:
+          repository: flutter/flutter
+          ref: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          path: .flutter-sdk
+          fetch-depth: 0
+          persist-credentials: false
+      - run: echo "$GITHUB_WORKSPACE/.flutter-sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - name: Verify APK signature
+        run: |
+          sdk_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$sdk_tools/apksigner" verify build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prime-lens-camera-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
