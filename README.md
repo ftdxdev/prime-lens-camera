@@ -21,9 +21,9 @@
 - 결제: `in_app_purchase`, 상품 id **`primelens_pro`**(비소모성). 구매·복원·acknowledge·기기 저장·시작 시 재확인. 스토어가 없으면 '연결 불가'만 표시하고 무료로 동작. 디버그 빌드에만 '[디버그] Pro 강제 열기'.
 - 잠긴 화각·필름·편집기를 **직접 눌렀을 때만** Pro 시트가 열립니다(자동 팝업·타이머 없음).
 - 저장 기본값 긴 변 4096px, 축소 디코드·디코드 예산 52MP·현상 한 번에 하나씩.
-- 셔터음 설정 문구: 시스템 음량·무음 모드를 따름(동작은 그대로).
-- 안드로이드 적응형 아이콘, iOS 권한 문구 en/ko, 릴리스 서명 배선(`android/key.properties`, 키는 아직 없음).
-- 출시 문서: [`store/RELEASE.md`](store/RELEASE.md) · 개인정보처리방침 · 등록정보 ko/en · 데이터 보안 · 콘텐츠 등급.
+- 셔터음: **한국**에서는 무음·진동 모드에서도 표준(TTA) 크기로, **한국 밖**은 시스템 음량·무음 모드를 따름. 지역은 SIM → 통신망 → 시간대 → 지역 설정 순서로 판단(`lib/core/shutter_policy.dart`). 설정 문구도 지역별.
+- 안드로이드 적응형 아이콘, iOS 권한 문구 en/ko, **업로드 키 서명**(키는 저장소 밖, 절차·백업은 `store/RELEASE.md`).
+- 출시 문서: [`store/RELEASE.md`](store/RELEASE.md) · [`store/PLAY_CONSOLE_SETUP.md`](store/PLAY_CONSOLE_SETUP.md) (Play Console 설정 가이드) · 개인정보처리방침 · 등록정보 ko/en · 데이터 보안 · 콘텐츠 등급.
 
 ## v0.4.0 — Prime Lens Camera · 화각 별칭 · 실제 샘플 사진 · 셔터음
 
@@ -228,13 +228,13 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 ```
 
 완성본은 `dist/`에 있습니다.
-- `dist/primelens-0.5.0-arm64.apk` (약 24.9MB): v0.5.0, 요즘 안드로이드 폰은 대부분 이것 (디버그 빌드가 아니라서 'Pro 강제 열기'는 없음. 결제 시험은 Play 내부 테스트 트랙에서)
+- `dist/primelens-0.5.0-arm64.apk` (약 24.9MB): v0.5.0, 요즘 안드로이드 폰은 대부분 이것. **업로드 키 서명**(Play에서 받은 앱과 서명이 달라 덮어 설치 안 됨). 'Pro 강제 열기'는 없음 — 결제 시험은 Play 내부 테스트 트랙에서
 - `dist/primelens-0.4.0-arm64.apk`, `dist/primelens-0.4.0-universal.apk`: 이전 버전
 - 패키지 id가 `com.aac.primelens`로 바뀌어 예전 포칼캠 위에 덮어 설치되지 않고 **새 앱으로 따로 설치**됩니다. 예전 `focalcam-*.apk`는 정리했습니다.
 
 (0.2.0보다 약 2MB 커진 건 번들 서체 때문입니다. Sans KR 2개 굵기 ≈ 5.6MB, 압축 후 약 2MB.)
 
-릴리스 APK·AAB는 `android/key.properties`가 없으면 **디버그 키로 서명**됩니다. 폰에 직접 설치하는 건 되지만, 스토어에 올리려면 업로드 키가 필요합니다 — 절차는 [`store/RELEASE.md`](store/RELEASE.md).
+릴리스 APK·AAB는 이 박스에서는 **업로드 키로 서명**됩니다(키·비밀번호는 저장소 밖 `/home/box/keys/primelens/`). 서명 설정을 못 찾으면(다른 컴퓨터 등) 경고와 함께 디버그 키로 서명합니다 — [`store/RELEASE.md`](store/RELEASE.md).
 
 참고: 이 박스의 JDK17과 최신 Android Gradle Plugin의 lint가 충돌해서, `android/build.gradle.kts`에서 릴리스 lint(`lintVital*`)를 꺼 두었습니다.
 
@@ -271,4 +271,4 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 3. 현상을 네이티브(RenderScript 대체 / GPU)로 옮겨 속도 개선
 4. 원본(무보정) 동시 저장 옵션, 필름 시트 실시간 11분할 프리뷰(성능 확인 후)
 5. 필터 공유(코드/QR), 3D LUT(.cube) 가져오기
-6. 스플래시, 업로드 키 생성, Play Console 등록·인앱 상품 (`store/RELEASE.md`)
+6. 스플래시, Play Console 등록·인앱 상품 (`store/PLAY_CONSOLE_SETUP.md`), 한국 셔터음 실기기 dBA 측정

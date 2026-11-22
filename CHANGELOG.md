@@ -23,8 +23,14 @@ Includes the PR #1 changes listed under *0.4.x (PR #1)* below.
 - iOS `en.lproj` / `ko.lproj` `InfoPlist.strings` for permission prompts (`700bd37`).
 - Release `signingConfig` from `android/key.properties`, falling back to the debug key when absent (`079513e`).
 - `store/`: `RELEASE.md`, `privacy-policy.md` (ko+en), `listing-ko.md`, `listing-en.md`, `data-safety.md`, `content-rating.md` (`079513e`).
+- **Korea shutter rule** (CEO decision 2026-11-22): in Korea the shutter sounds even in silent/vibrate mode, aiming at the TTA standard TTAK.KO-06.0063/R2 level (`a03e8e3`).
+  - Region from SIM country → network country → `Asia/Seoul` time zone → locale region (`lib/core/shutter_policy.dart`); iOS uses time zone and region only.
+  - Android KR: `assets/sounds/shutter_kr.wav` (+8 dB, AOSP click level) on the enforced system stream (`FLAG_AUDIBILITY_ENFORCED`) when the device forces shutter sound or the ringer is normal, otherwise on the alarm stream. iOS KR: `.playback` session (ignores the silent switch).
+  - Outside Korea nothing changes. Settings copy is per region (ko/en).
+- Upload-key signing: `PRIMELENS_KEY_PROPERTIES` env var or `android/key.properties` (may be a symlink to an out-of-repo file) (`df23047`). Upload key created outside the repo; release AAB/APK are now signed with it.
+- `store/PLAY_CONSOLE_SETUP.md`: step-by-step Play Console guide (Korean, sourced).
 - Screenshots: `main_35mm_free_locked`, `pro_sheet_lens50_ko`, `pro_sheet_film_en`, `film_select_sheet_free`, `settings_pro_section` (`21171c7`).
-- Tests: 97 → 134 (entitlement service with a fake store, lock UI, Pro sheet, pipeline memory guards, store docs and trademark blocklist, icon/permission assets, shutter copy).
+- Tests: 97 → 154 (entitlement service with a fake store, lock UI, Pro sheet, pipeline memory guards, store docs and trademark blocklist, icon/permission assets, shutter copy, shutter region policy, Play Console guide).
 
 ### Changed
 - Default saved size is a **4096 px long edge**; Full size and 2048 stay available to everyone (`d81b255`).

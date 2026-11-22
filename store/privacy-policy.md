@@ -29,6 +29,7 @@ Prime Lens Camera(이하 '앱')는 이용자의 개인정보를 수집하지 않
 
 ### 3. 앱 설정
 - 화각, 필름, 저장 해상도 같은 설정과 내가 만든 필터는 기기 안(앱 저장 공간)에만 저장되며, 앱을 지우면 함께 지워집니다.
+- 화각 보정을 위해 기기 모델명과 카메라 특성을, 셔터음 규칙(한국에서는 무음 모드에서도 셔터음)을 정하기 위해 SIM·통신망 국가 코드와 기기 시간대·지역 설정을 읽습니다. 이 정보는 기기 안에서만 쓰고 저장하거나 전송하지 않습니다.
 
 ### 4. 유료 기능 구매(Pro)
 - Pro 1회 구매와 구매 복원은 **Google Play 결제** 또는 **Apple App Store**가 처리합니다. 결제 수단 등 결제 정보는 운영자에게 전달되지 않습니다.
@@ -72,6 +73,7 @@ Prime Lens Camera (the "App") does not collect personal data.
 
 ### 3. App settings
 - Settings (focal length, film, save resolution) and filters you create are stored only on your device and are removed when you uninstall the App.
+- To calibrate focal lengths, the App reads your device model and camera characteristics. To apply the local shutter-sound rule (in Korea the shutter sounds even in silent mode), it reads the SIM and network country codes and the device time zone and region setting. This is used only on your device and is never stored or transmitted.
 
 ### 4. Purchases (Pro)
 - The one-time Pro purchase and purchase restore are processed by **Google Play Billing** or the **Apple App Store**. Payment details are not shared with the operator.

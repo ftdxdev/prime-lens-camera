@@ -118,4 +118,36 @@ void main() {
       );
     }
   });
+
+  test('Play Console 설정 가이드: 핵심 규칙·상품·가격·출처', () {
+    final md = File('store/PLAY_CONSOLE_SETUP.md').readAsStringSync();
+    expect(md, contains('`$kProProductId`'));
+    for (final k in [
+      '₩3,900',
+      r'$2.99',
+      r'US$25',
+      'D-U-N-S',
+      '12명',
+      '14일',
+      'Play 앱 서명',
+      '라이선스 테스터',
+      'store/privacy-policy.md',
+      'store/data-safety.md',
+      'store/content-rating.md',
+    ]) {
+      expect(md, contains(k), reason: k);
+    }
+    final sources = RegExp(
+      r'https://(support\.google\.com|developer\.android\.com)/\S+',
+    ).allMatches(md);
+    expect(sources.length, greaterThanOrEqualTo(10));
+    expect(_hits(md), isEmpty);
+  });
+
+  test('출시 문서에 비밀번호 값이 없음 (경로·지문만)', () {
+    final pw = RegExp(r'(storePassword|keyPassword)\s*=\s*[^<\s`]');
+    for (final f in ['store/RELEASE.md', 'store/PLAY_CONSOLE_SETUP.md']) {
+      expect(pw.hasMatch(File(f).readAsStringSync()), isFalse, reason: f);
+    }
+  });
 }

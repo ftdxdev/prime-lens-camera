@@ -3,6 +3,7 @@
 | 자료 | 파일 | 출처 · 라이선스 |
 |---|---|---|
 | 셔터음 | `assets/sounds/shutter.wav` | **직접 합성** (`tool/synth_shutter.py`, numpy). 외부 음원·샘플 사용 없음. 저작권은 AI App Company, 앱 번들 사용에 제한 없음. 피크 −14 dBFS로 정규화해 AOSP 기본 `camera_click.ogg`보다 50ms 창 RMS 기준 약 8 dB 작게(체감 약 55%) 만들었음 (비교 측정만 했고 AOSP 파일은 포함하지 않음). |
+| 셔터음 (한국) | `assets/sounds/shutter_kr.wav` | 위와 **같은 파형**을 피크 −6 dBFS(+8 dB, AOSP 기본 셔터음과 같은 크기)로 저장. 같은 스크립트(`tool/synth_shutter.py`), 직접 합성. 한국에서 TTA 표준 크기를 목표로 쓸 때만 재생. |
 | 서체 IBM Plex Sans KR | `assets/fonts/IBMPlexSansKR-{Regular,SemiBold}.ttf` | IBM Corp., SIL Open Font License 1.1 — `assets/fonts/OFL-IBMPlexSansKR.txt`. 원본 그대로(수정·서브셋 없음). |
 | 서체 IBM Plex Mono | `assets/fonts/IBMPlexMono-{Regular,SemiBold}.ttf` | IBM Corp., SIL Open Font License 1.1 — `assets/fonts/OFL-IBMPlexMono.txt`. 원본 그대로. |
 | 필름 선택 샘플 — 거리 | `assets/samples/street*.webp`, `assets/samples/editor_street.webp` | "Teakle Alley Baltimore", Elliott R. Plack — **CC0 1.0** — https://commons.wikimedia.org/wiki/File:Teakle_Alley_Baltimore.jpg |
