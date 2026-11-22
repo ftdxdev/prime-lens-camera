@@ -184,11 +184,12 @@ void main() {
     ).readAsStringSync();
     final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
 
-    test('안드로이드: 한국은 강제 스트림 + 무음일 때 알람 스트림, 단서는 SIM·망·시간대·지역', () {
+    test('안드로이드: 한국 무음은 강제/알람 스트림, 벨소리는 효과음 스트림, 단서는 SIM·망·시간대·지역', () {
       expect(kt, contains('FLAG_AUDIBILITY_ENFORCED'));
       expect(kt, contains('USAGE_ALARM'));
       expect(kt, contains('mustPlayShutterSound'));
       expect(kt, contains('RINGER_MODE_NORMAL'));
+      expect(kt, contains('벨소리 모드에서는 강제 스트림을 쓰지 않는다'));
       expect(kt, contains('simCountryIso'));
       expect(kt, contains('networkCountryIso'));
       expect(kt, contains('shutter_kr.wav'));

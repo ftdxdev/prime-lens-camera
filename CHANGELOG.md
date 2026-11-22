@@ -12,6 +12,13 @@ Dates are KST (UTC+9). See [WORKLOG.md](WORKLOG.md) for background and decisions
 - Public contact email is now `ftdxdev@gmail.com` (privacy policy, store listings, Play Console guide); privacy policy effective date set to 2026-11-22.
 - `store/RELEASE.md`, `store/PLAY_CONSOLE_SETUP.md`, listing and data-safety docs now carry the policy URL. Tests check the site matches the source policy.
 
+## [0.5.1+7] - 2026-11-23
+Internal-test fixes from a real Android device (v0.5.0+6).
+
+### Fixed
+- **Shutter sound:** in Korea, ringer-normal mode no longer uses the `FLAG_AUDIBILITY_ENFORCED` stream (that could ignore volume and sound harsh or too loud). Silent/vibrate still uses the enforced or alarm stream for the TTA rule. Custom WAV and the system `MediaActionSound` click are not played together. Capture is also guarded so a single press cannot fire the sound twice.
+- **Live preview behind sheets:** the film-select and Pro sheets on the capture screen are drawn in the same route (not `showModalBottomSheet`). A modal route plus `ColorFiltered` on the Android camera `Texture` left a black/noisy viewfinder above the sheet. The live preview (with the film look) now stays visible. The camera is no longer disposed on `AppLifecycleState.inactive` (notification shade, system screenshots), only when the app is actually backgrounded.
+
 ## [0.5.0+6] - 2026-11-22 — PR #2 `feat/pro-and-launch-prep`, merged into `main` 15:19 KST (`fd690d9`)
 Monetization decided by the CEO: **free + one-time "Pro" unlock**, no subscription, no ads.
 Includes the PR #1 changes listed under *0.4.x (PR #1)* below.

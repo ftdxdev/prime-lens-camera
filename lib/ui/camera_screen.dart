@@ -27,6 +27,7 @@ import 'widgets/fc_controls.dart';
 import 'widgets/film_overlay.dart';
 import 'widgets/film_plate.dart';
 import 'widgets/focal_ring.dart';
+import 'widgets/in_route_sheet.dart';
 import 'widgets/info_strip.dart';
 import 'widgets/shutter_button.dart';
 
@@ -80,6 +81,10 @@ class _CameraScreenState extends State<CameraScreen>
   bool _blackout = false;
   bool _failed = false;
   bool _flipping = false;
+  bool _firing = false;
+  bool _filmSheetOpen = false;
+  bool _proOpen = false;
+  ProReason? _proReason;
   Offset? _swipeStart, _swipeLast;
 
   @override
@@ -89,8 +94,11 @@ class _CameraScreenState extends State<CameraScreen>
     s.addListener(_onState);
     if (Platform.isAndroid) {
       _volumeChannel.setMethodCallHandler((call) async {
-        if (call.method == 'shutter' && mounted && _foreground &&
-            s.volumeKeyShutter && ModalRoute.of(context)?.isCurrent == true) {
+        if (call.method == 'shutter' &&
+            mounted &&
+            _foreground &&
+            s.volumeKeyShutter &&
+            ModalRoute.of(context)?.isCurrent == true) {
           _fire();
         }
       });
@@ -168,7 +176,11 @@ class _CameraScreenState extends State<CameraScreen>
   void didChangeAppLifecycleState(AppLifecycleState st) {
     _syncVolumeKeys();
     final c = _ctrl;
-    if (st == AppLifecycleState.inactive || st == AppLifecycleState.paused) {
+    // inactive 는 알림 드롭다운·시스템 스크린샷처럼 앱이 보이는 동안에도 온다.
+    // 그때 컨트롤러를 버리면 뷰파인더가 검정으로 남는다. 백그라운드에서만 정리.
+    if (st == AppLifecycleState.paused ||
+        st == AppLifecycleState.hidden ||
+        st == AppLifecycleState.detached) {
       if (c != null) {
         _ctrl = null;
         if (mounted) setState(() {});
@@ -447,7 +459,10 @@ class _CameraScreenState extends State<CameraScreen>
   void _fire() {
     final c = _ctrl;
     final demo = widget.demoPreview != null;
-    if (_busy || (!demo && (c == null || !c.value.isInitialized))) return;
+    if (_firing || _busy || (!demo && (c == null || !c.value.isInitialized))) {
+      return;
+    }
+    _firing = true;
     FcHaptics.heavy();
     if (s.shutterSoundOn) {
       DeviceService.playShutterSound(enforced: s.shutterEnforced);
@@ -458,7 +473,11 @@ class _CameraScreenState extends State<CameraScreen>
         if (mounted) setState(() => _blackout = false);
       });
     }
-    if (!demo) _shoot();
+    if (demo) {
+      _firing = false;
+    } else {
+      _shoot();
+    }
   }
 
   Future<void> _shoot() async {
@@ -469,12 +488,19 @@ class _CameraScreenState extends State<CameraScreen>
     final preset = s.selected;
     try {
       final shot = await c.takePicture();
-      setState(() {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _firing = false;
+          _processing++;
+        });
+      } else {
         _busy = false;
-        _processing++;
-      });
+        _firing = false;
+      }
       _develop(shot, preset, plan);
     } catch (e) {
+      _firing = false;
       setState(() => _busy = false);
       _fail();
     }
@@ -606,8 +632,13 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (_) {}
   }
 
-  void _openPro([ProReason? reason]) =>
-      showProSheet(context, state: s, reason: reason);
+  void _openPro([ProReason? reason]) {
+    setState(() {
+      _filmSheetOpen = false;
+      _proReason = reason;
+      _proOpen = true;
+    });
+  }
 
   /// 좌우 스와이프·화살표: 지금 쓸 수 있는 필름만 순환 (잠긴 필름에서 시트가 튀어나오지 않게).
   void _cycleFilm(int dir) {
@@ -639,15 +670,7 @@ class _CameraScreenState extends State<CameraScreen>
     ),
   );
 
-  void _openSheet() {
-    showFilmSheet(
-      context,
-      state: s,
-      onEdit: _openEditor,
-      onNew: _newFilter,
-      onLocked: (p) => _openPro(ProReasonFilm(p)),
-    );
-  }
+  void _openSheet() => setState(() => _filmSheetOpen = true);
 
   bool _onKey(KeyEvent e) {
     if (!s.volumeKeyShutter || !mounted) return false;
@@ -676,90 +699,152 @@ class _CameraScreenState extends State<CameraScreen>
       ),
       child: Scaffold(
         backgroundColor: FcColors.bg,
-        body: SafeArea(
-          bottom: false,
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final w = c.maxWidth;
-              final vfH = w * 4 / 3;
-              const top = 48.0, strip = 32.0, ring = 64.0, plate = 48.0;
-              var deck = 110.0;
-              var extra =
-                  c.maxHeight - (top + vfH + strip + ring + plate + deck);
-              var overlayStrip = false;
-              if (extra < 0) {
-                // 낮은 화면: 셔터 데크 96 까지 줄이고, 그래도 모자라면 정보 스트립을 뷰파인더 안쪽에 겹친다.
-                final cut = math.min(14.0, -extra);
-                deck -= cut;
-                extra += cut;
-                if (extra < 0) {
-                  overlayStrip = true;
-                  extra += strip;
-                }
-                if (extra < 0) extra = 0;
+        body: PopScope(
+          canPop: !_filmSheetOpen && !_proOpen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            setState(() {
+              if (_proOpen) {
+                _proOpen = false;
+                _proReason = null;
+              } else {
+                _filmSheetOpen = false;
               }
-              final infoStrip = InfoStrip(
-                target: s.focal,
-                plan: _plan,
-                front: _front,
-                processing: _processing,
-                failed: _failed,
-                shotsToday: s.shotsToday,
-                background: overlayStrip ? FcColors.readoutPlate : null,
-              );
-              return Column(
-                children: [
-                  _topBar(),
-                  SizedBox(height: extra / 3),
-                  SizedBox(
-                    width: w,
-                    height: vfH,
-                    child: Stack(
+            });
+          },
+          child: Stack(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final w = c.maxWidth;
+                    final vfH = w * 4 / 3;
+                    const top = 48.0, strip = 32.0, ring = 64.0, plate = 48.0;
+                    var deck = 110.0;
+                    var extra =
+                        c.maxHeight - (top + vfH + strip + ring + plate + deck);
+                    var overlayStrip = false;
+                    if (extra < 0) {
+                      // 낮은 화면: 셔터 데크 96 까지 줄이고, 그래도 모자라면 정보 스트립을 뷰파인더 안쪽에 겹친다.
+                      final cut = math.min(14.0, -extra);
+                      deck -= cut;
+                      extra += cut;
+                      if (extra < 0) {
+                        overlayStrip = true;
+                        extra += strip;
+                      }
+                      if (extra < 0) extra = 0;
+                    }
+                    final infoStrip = InfoStrip(
+                      target: s.focal,
+                      plan: _plan,
+                      front: _front,
+                      processing: _processing,
+                      failed: _failed,
+                      shotsToday: s.shotsToday,
+                      background: overlayStrip ? FcColors.readoutPlate : null,
+                    );
+                    return Column(
                       children: [
-                        Positioned.fill(
-                          child: _viewfinder(preset, Size(w, vfH)),
-                        ),
-                        if (overlayStrip)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: infoStrip,
+                        _topBar(),
+                        SizedBox(height: extra / 3),
+                        SizedBox(
+                          width: w,
+                          height: vfH,
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: _viewfinder(preset, Size(w, vfH)),
+                              ),
+                              if (overlayStrip)
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: infoStrip,
+                                ),
+                            ],
                           ),
+                        ),
+                        if (!overlayStrip) infoStrip,
+                        SizedBox(
+                          height: ring,
+                          child: FocalRing(
+                            values: kFocalLengths,
+                            selected: s.focal,
+                            enabled: !_front,
+                            limitedValue: (_plan?.limitedWide ?? false)
+                                ? s.focal
+                                : null,
+                            onChanged: _selectFocal,
+                            lockedValues: {
+                              for (final v in kFocalLengths)
+                                if (s.focalLocked(v)) v,
+                            },
+                            onLocked: (v) => _openPro(ProReasonLens(v)),
+                          ),
+                        ),
+                        FilmPlate(
+                          name: presetName(l, preset),
+                          mine: !preset.builtIn,
+                          onOpen: _openSheet,
+                          onEdit: () => _openEditor(),
+                          onPrev: () => _cycleFilm(-1),
+                          onNext: () => _cycleFilm(1),
+                        ),
+                        SizedBox(height: extra * 2 / 3),
+                        SizedBox(height: deck, child: _deck(w)),
                       ],
-                    ),
-                  ),
-                  if (!overlayStrip) infoStrip,
-                  SizedBox(
-                    height: ring,
-                    child: FocalRing(
-                      values: kFocalLengths,
-                      selected: s.focal,
-                      enabled: !_front,
-                      limitedValue: (_plan?.limitedWide ?? false)
-                          ? s.focal
-                          : null,
-                      onChanged: _selectFocal,
-                      lockedValues: {
-                        for (final v in kFocalLengths)
-                          if (s.focalLocked(v)) v,
+                    );
+                  },
+                ),
+              ),
+              if (_filmSheetOpen)
+                InRouteBottomSheet(
+                  height: MediaQuery.sizeOf(context).height * 0.665,
+                  onDismiss: () => setState(() => _filmSheetOpen = false),
+                  child: Material(
+                    color: FcColors.surface1,
+                    child: FilmSheet(
+                      state: s,
+                      onSelect: (p) {
+                        FcHaptics.tick();
+                        s.select(p.id);
+                        setState(() => _filmSheetOpen = false);
                       },
-                      onLocked: (v) => _openPro(ProReasonLens(v)),
+                      onEdit: (p) {
+                        setState(() => _filmSheetOpen = false);
+                        _openEditor(p);
+                      },
+                      onNew: () {
+                        setState(() => _filmSheetOpen = false);
+                        _newFilter();
+                      },
+                      onClose: () => setState(() => _filmSheetOpen = false),
+                      onLocked: (p) => _openPro(ProReasonFilm(p)),
                     ),
                   ),
-                  FilmPlate(
-                    name: presetName(l, preset),
-                    mine: !preset.builtIn,
-                    onOpen: _openSheet,
-                    onEdit: () => _openEditor(),
-                    onPrev: () => _cycleFilm(-1),
-                    onNext: () => _cycleFilm(1),
+                ),
+              if (_proOpen)
+                InRouteBottomSheet(
+                  onDismiss: () => setState(() {
+                    _proOpen = false;
+                    _proReason = null;
+                  }),
+                  child: Material(
+                    color: FcColors.surface1,
+                    child: ProSheet(
+                      state: s,
+                      reason: _proReason,
+                      onClose: () => setState(() {
+                        _proOpen = false;
+                        _proReason = null;
+                      }),
+                    ),
                   ),
-                  SizedBox(height: extra * 2 / 3),
-                  SizedBox(height: deck, child: _deck(w)),
-                ],
-              );
-            },
+                ),
+            ],
           ),
         ),
       ),
