@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/calibration.dart';
+import '../core/shutter_policy.dart';
 import '../core/focal.dart';
 import '../core/image_pipeline.dart';
 import '../core/presets.dart';
@@ -30,6 +31,10 @@ import 'widgets/focal_ring.dart';
 import 'widgets/in_route_sheet.dart';
 import 'widgets/info_strip.dart';
 import 'widgets/shutter_button.dart';
+
+/// [CameraScreen] 이 설정·편집 화면 뒤로 밀릴 때 볼륨 키 가로채기를 끈다.
+final RouteObserver<ModalRoute<void>> cameraRouteObserver =
+    RouteObserver<ModalRoute<void>>();
 
 class CameraScreen extends StatefulWidget {
   final AppState state;
@@ -57,7 +62,7 @@ class CameraScreen extends StatefulWidget {
 }
 
 class _CameraScreenState extends State<CameraScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   AppState get s => widget.state;
   L get l => l10n(context);
 
@@ -95,10 +100,11 @@ class _CameraScreenState extends State<CameraScreen>
     if (Platform.isAndroid) {
       _volumeChannel.setMethodCallHandler((call) async {
         if (call.method == 'shutter' &&
-            mounted &&
-            _foreground &&
-            s.volumeKeyShutter &&
-            ModalRoute.of(context)?.isCurrent == true) {
+            fireVolumeShutter(
+              intercepting: _interceptVolumeKeys,
+              sheetOpen: _sheetOpen,
+              repeat: false,
+            )) {
           _fire();
         }
       });
@@ -119,6 +125,7 @@ class _CameraScreenState extends State<CameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    cameraRouteObserver.unsubscribe(this);
     if (Platform.isAndroid) {
       _volumeChannel.setMethodCallHandler(null);
       _setNativeVolumeKeys(false);
@@ -134,21 +141,71 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   static const _volumeChannel = MethodChannel('com.aac.primelens/volume');
+
+  /// 설정·편집 등 다른 라우트가 위에 있으면 볼륨 키는 시스템 음량으로 되돌린다.
   bool _currentRoute = false;
   bool? _nativeEnabled;
-  bool get _foreground =>
-      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  bool get _foreground {
+    final st = WidgetsBinding.instance.lifecycleState;
+    // null: 아직 콜백 전(테스트·첫 프레임). inactive: 알림창·스크린샷 — 촬영은 가능.
+    return st == null ||
+        st == AppLifecycleState.resumed ||
+        st == AppLifecycleState.inactive;
+  }
+
+  bool get _cameraReady =>
+      widget.demoPreview != null ||
+      (_ctrl != null && _ctrl!.value.isInitialized);
+
+  bool get _sheetOpen => _filmSheetOpen || _proOpen;
+
+  bool get _interceptVolumeKeys => interceptVolumeKeys(
+    settingEnabled: s.volumeKeyShutter,
+    isCurrentRoute:
+        mounted && (ModalRoute.of(context)?.isCurrent ?? _currentRoute),
+    foreground: _foreground,
+    cameraReady: _cameraReady,
+  );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      cameraRouteObserver.unsubscribe(this);
+      cameraRouteObserver.subscribe(this, route);
+    }
     _currentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    _syncVolumeKeys();
+  }
+
+  @override
+  void didPush() {
+    _currentRoute = true;
+    _syncVolumeKeys();
+  }
+
+  @override
+  void didPopNext() {
+    _currentRoute = true;
+    _syncVolumeKeys();
+  }
+
+  @override
+  void didPushNext() {
+    _currentRoute = false;
+    _syncVolumeKeys();
+  }
+
+  @override
+  void didPop() {
+    _currentRoute = false;
     _syncVolumeKeys();
   }
 
   void _syncVolumeKeys() {
     if (!Platform.isAndroid) return;
-    final enabled = _currentRoute && _foreground && s.volumeKeyShutter;
+    final enabled = _interceptVolumeKeys;
     if (_nativeEnabled == enabled) return;
     _nativeEnabled = enabled;
     _setNativeVolumeKeys(enabled);
@@ -183,6 +240,7 @@ class _CameraScreenState extends State<CameraScreen>
         st == AppLifecycleState.detached) {
       if (c != null) {
         _ctrl = null;
+        _syncVolumeKeys();
         if (mounted) setState(() {});
         c.dispose();
       }
@@ -372,6 +430,7 @@ class _CameraScreenState extends State<CameraScreen>
   Future<void> _open(CameraDescription cam) async {
     final old = _ctrl;
     _ctrl = null;
+    _syncVolumeKeys();
     if (mounted) setState(() {});
     await old?.dispose();
     final c = CameraController(
@@ -403,6 +462,7 @@ class _CameraScreenState extends State<CameraScreen>
     _ctrl = c;
     _error = null;
     await _applyFocal();
+    _syncVolumeKeys();
     setState(() {});
   }
 
@@ -673,15 +733,21 @@ class _CameraScreenState extends State<CameraScreen>
   void _openSheet() => setState(() => _filmSheetOpen = true);
 
   bool _onKey(KeyEvent e) {
-    if (!s.volumeKeyShutter || !mounted) return false;
     if (e.logicalKey != LogicalKeyboardKey.audioVolumeUp &&
         e.logicalKey != LogicalKeyboardKey.audioVolumeDown) {
       return false;
     }
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return false;
-    if (e is KeyDownEvent) _fire();
-    return true; // 볼륨이 바뀌지 않도록 소비 (반복·업 이벤트 포함)
+    final intercept = _interceptVolumeKeys;
+    if (!intercept) return false; // 설정·편집·카메라 미준비: 시스템 음량
+    if (fireVolumeShutter(
+          intercepting: intercept,
+          sheetOpen: _sheetOpen,
+          repeat: e is KeyRepeatEvent,
+        ) &&
+        e is KeyDownEvent) {
+      _fire();
+    }
+    return true; // 촬영 화면에서는 음량이 바뀌지 않도록 소비 (반복·업 포함)
   }
 
   // ---------------- 화면 ----------------

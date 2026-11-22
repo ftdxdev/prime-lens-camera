@@ -540,7 +540,7 @@ class LKo extends L {
   String get volumeShutter => '볼륨 키로 촬영';
 
   @override
-  String get volumeShutterSub => '볼륨 업·다운 = 셔터';
+  String get volumeShutterSub => '촬영 화면에서 볼륨 업·다운으로 사진을 찍어요. 길게 눌러도 한 장만 찍혀요';
 
   @override
   String get secFeedback => '피드백';
@@ -555,13 +555,18 @@ class LKo extends L {
   String get shutterSound => '셔터음';
 
   @override
-  String get shutterSoundSub => '부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요';
+  String get shutterSoundSub =>
+      '벨소리 모드에서는 기본 카메라와 같은 크기로 나고, 무음·진동 모드에서는 나지 않아요';
 
   @override
   String get followsSystem => '시스템 설정';
 
   @override
-  String get shutterSoundSubKr => '한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요';
+  String get shutterSoundSubKr =>
+      '기본 카메라와 같은 크기 · 한국 기준(TTA 표준)이라 무음·진동 모드에서도 나요';
+
+  @override
+  String get shutterSoundSubEnforced => '기본 카메라와 같은 크기 · 무음·진동 모드에서도 나요';
 
   @override
   String get shutterAlwaysOn => '항상 켬';
