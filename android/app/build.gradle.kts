@@ -7,9 +7,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// 릴리스 서명: android/key.properties 가 있으면 업로드 키로, 없으면 디버그 키로 (로컬 빌드·CI 테스트용).
+// 릴리스 서명: 업로드 키 설정 파일을 이 순서로 찾는다.
+//   1) 환경 변수 PRIMELENS_KEY_PROPERTIES (절대 경로)
+//   2) android/key.properties (레포 밖 파일을 가리키는 심볼릭 링크여도 됨)
+// 둘 다 없으면 디버그 키로 서명 (로컬 빌드·CI 테스트용).
 // 키 파일과 key.properties 는 절대 커밋하지 않는다 (.gitignore). 절차: store/RELEASE.md
-val keystorePropertiesFile = rootProject.file("key.properties")
+val keystorePropertiesFile: File = System.getenv("PRIMELENS_KEY_PROPERTIES")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?: rootProject.file("key.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
