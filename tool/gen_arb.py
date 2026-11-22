@@ -12,6 +12,8 @@ S = {
  'myFilterDefault': ('내 필터', 'My filter'),
  'myPrefix': ('내 {name}', 'My {name}'),
  'mineTag': ('내', 'MY'),
+ 'cropMode': ('크롭 촬영', 'Crop capture'),
+ 'editThisFilm': ('이 필름 편집', 'Edit this film'),
  # 화각 별칭
  'alias24': ('Street', 'Street'), 'alias28': ('Snap', 'Snap'), 'alias35': ('Story', 'Story'),
  'alias50': ('Eye', 'Eye'), 'alias75': ('Portrait', 'Portrait'),

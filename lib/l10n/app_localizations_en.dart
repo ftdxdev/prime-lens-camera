@@ -54,6 +54,12 @@ class LEn extends L {
   String get mineTag => 'MY';
 
   @override
+  String get cropMode => 'Crop capture';
+
+  @override
+  String get editThisFilm => 'Edit this film';
+
+  @override
   String get alias24 => 'Street';
 
   @override

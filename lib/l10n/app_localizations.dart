@@ -181,6 +181,10 @@ abstract class L {
   /// **'내'**
   String get mineTag;
 
+  String get cropMode;
+
+  String get editThisFilm;
+
   /// No description provided for @alias24.
   ///
   /// In ko, this message translates to:

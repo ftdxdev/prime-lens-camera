@@ -8,6 +8,7 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import io.flutter.FlutterInjector
 import java.io.File
+import android.view.KeyEvent
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,6 +19,33 @@ import io.flutter.plugin.common.MethodChannel
  * 35mm 환산 계산은 테스트하기 쉽도록 Dart(lib/core/calibration.dart)에서 한다.
  */
 class MainActivity : FlutterActivity() {
+    private var volumeChannel: MethodChannel? = null
+    private var volumeShutterEnabled = false
+    private val capturedKeys = mutableSetOf<Int>()
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val key = event.keyCode
+        if (key == KeyEvent.KEYCODE_VOLUME_UP || key == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (event.repeatCount == 0 && volumeShutterEnabled && hasWindowFocus()) {
+                        capturedKeys.add(key)
+                        volumeChannel?.invokeMethod("shutter", null)
+                        return true
+                    }
+                    if (key in capturedKeys) return true
+                }
+                KeyEvent.ACTION_UP -> if (capturedKeys.remove(key)) return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) capturedKeys.clear()
+    }
+
     private val channel = "com.aac.primelens/device"
 
     /**
@@ -51,6 +79,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        volumeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.aac.primelens/volume").also {
+            it.setMethodCallHandler { call, result ->
+                if (call.method == "enable") {
+                    volumeShutterEnabled = call.arguments == true
+                    result.success(null)
+                } else result.notImplemented()
+            }
+        }
         try { loadShutterSound() } catch (_: Exception) {}
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel).setMethodCallHandler { call, result ->
             when (call.method) {

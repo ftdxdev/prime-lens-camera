@@ -181,11 +181,6 @@ class _FilmSheetState extends State<FilmSheet> {
                   ),
                 ),
                 FcIconButton(
-                  FcIconData.tune,
-                  onTap: () => widget.onEdit(sel),
-                  label: l.editFilter,
-                ),
-                FcIconButton(
                   FcIconData.close,
                   onTap: widget.onClose,
                   label: l.close,
@@ -197,27 +192,37 @@ class _FilmSheetState extends State<FilmSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: SizedBox(
-              height: 24,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: presetName(l, sel),
-                      style: FcText.caption.copyWith(
-                        color: FcColors.signal,
-                        fontWeight: FontWeight.w600,
+              height: 48,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: presetName(l, sel),
+                            style: FcText.caption.copyWith(
+                              color: FcColors.signal,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          TextSpan(
+                            text: presetDescription(l, sel).isEmpty
+                                ? ''
+                                : ' — ${presetDescription(l, sel)}',
+                            style: FcText.caption.copyWith(color: FcColors.mute),
+                          ),
+                        ],
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    TextSpan(
-                      text: presetDescription(l, sel).isEmpty
-                          ? ''
-                          : ' — ${presetDescription(l, sel)}',
-                      style: FcText.caption.copyWith(color: FcColors.mute),
-                    ),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                  ),
+                  TextButton(
+                    onPressed: () => widget.onEdit(sel),
+                    child: Text(l.editThisFilm),
+                  ),
+                ],
               ),
             ),
           ),

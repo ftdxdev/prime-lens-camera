@@ -54,6 +54,12 @@ class LKo extends L {
   String get mineTag => '내';
 
   @override
+  String get cropMode => '크롭 촬영';
+
+  @override
+  String get editThisFilm => '이 필름 편집';
+
+  @override
   String get alias24 => 'Street';
 
   @override
