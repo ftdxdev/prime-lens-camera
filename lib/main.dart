@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/app_state.dart';
+import 'data/iap_store.dart';
 import 'l10n/l10n.dart';
 import 'ui/camera_screen.dart';
 import 'ui/theme/fc_tokens.dart';
@@ -21,7 +24,10 @@ Future<void> main() async {
     ),
   );
   final prefs = await SharedPreferences.getInstance();
-  runApp(PrimeLensApp(state: AppState(prefs)));
+  final state = AppState(prefs, store: IapProStore());
+  runApp(PrimeLensApp(state: state));
+  // 스토어 확인은 첫 화면을 막지 않는다 (저장된 Pro 상태로 먼저 그림).
+  unawaited(state.pro.init());
 }
 
 /// 번들 서체(IBM Plex Sans KR / Mono, SIL OFL 1.1)·샘플 사진(CC0) 라이선스를 "오픈소스 라이선스"에 표시.

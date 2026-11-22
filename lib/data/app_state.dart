@@ -6,11 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/calibration.dart';
 import '../core/focal.dart';
+import '../core/pro.dart';
 import 'device_service.dart';
 import '../core/presets.dart';
+import 'pro_service.dart';
 
 /// 저장 해상도 옵션 (긴 변 기준 픽셀, null = 원본).
 const List<int?> kResolutionOptions = [null, 4096, 2048];
+
+/// 기본 저장 해상도: 긴 변 4096px (약 12.6MP @3:4). 저가 폰 메모리·현상 시간 안전값.
+/// '원본'은 설정에서 누구나(무료 포함) 고를 수 있다 — 성능 옵션이라 Pro 로 팔지 않는다.
+const int kDefaultMaxLongEdge = 4096;
 
 /// 앱 전역 상태: 프리셋·설정·최근 사진. shared_preferences 에 JSON 으로 저장.
 class AppState extends ChangeNotifier {
@@ -34,8 +40,62 @@ class AppState extends ChangeNotifier {
   static DateTime Function() clock = DateTime.now;
 
   final SharedPreferences _prefs;
-  AppState(this._prefs) {
+
+  /// Pro 1회 구매 상태 (구매·복원). 기본은 스토어 없음(테스트·데모).
+  late final ProService pro;
+
+  AppState(
+    this._prefs, {
+    ProStore store = const UnavailableProStore(),
+    bool? allowDebugPro,
+  }) {
+    pro = ProService(_prefs, store: store, allowDebugOverride: allowDebugPro);
     _load();
+    _wasPro = pro.isPro;
+    pro.addListener(_onPro);
+  }
+
+  bool _wasPro = false;
+
+  /// Pro 여부 (UI 잠금 판단).
+  bool get isPro => pro.isPro;
+
+  bool focalLocked(int mm) => ProGate.focalLocked(mm, pro: isPro);
+  bool filmLocked(Preset p) => ProGate.filmLocked(p, pro: isPro);
+  bool get editorLocked => ProGate.editorLocked(pro: isPro);
+
+  /// 지금 쓸 수 있는 필름 (좌우 스와이프 순환용).
+  List<Preset> get usablePresets => [
+    for (final p in allPresets)
+      if (!filmLocked(p)) p,
+  ];
+
+  void _onPro() {
+    final now = pro.isPro;
+    if (now != _wasPro) {
+      _wasPro = now;
+      if (!now) _clampToFree();
+    }
+    notifyListeners();
+  }
+
+  /// Pro 가 아니면 잠긴 화각·필름이 선택돼 있지 않도록 무료 기본값으로 되돌린다 (환불·디버그 해제).
+  void _clampToFree() {
+    if (focalLocked(focal)) {
+      focal = 35;
+      _prefs.setInt(_kFocal, focal);
+    }
+    if (filmLocked(selected)) {
+      selectedId = 'std';
+      _prefs.setString(_kSelected, selectedId);
+    }
+  }
+
+  @override
+  void dispose() {
+    pro.removeListener(_onPro);
+    pro.dispose();
+    super.dispose();
   }
 
   List<Preset> customPresets = [];
@@ -133,7 +193,7 @@ class AppState extends ChangeNotifier {
     baseFocal = _prefs.getDouble(_kBase) ?? 26;
     focal = _prefs.getInt(_kFocal) ?? 35;
     if (!kFocalLengths.contains(focal)) focal = 35;
-    final res = _prefs.getInt(_kRes) ?? 0;
+    final res = _prefs.getInt(_kRes) ?? kDefaultMaxLongEdge;
     maxLongEdge = res == 0 ? null : res;
     jpegQuality = _prefs.getInt(_kQuality) ?? 92;
     showGrid = _prefs.getBool(_kGrid) ?? true;
@@ -141,6 +201,7 @@ class AppState extends ChangeNotifier {
     hapticsOn = _prefs.getBool(_kHaptics) ?? true;
     frameCornersOn = _prefs.getBool(_kCorners) ?? true;
     volumeKeyShutter = _prefs.getBool(_kVolume) ?? true;
+    if (!pro.isPro) _clampToFree();
     _shotsToday = _prefs.getInt(_kShotsToday) ?? 0;
     _shotsDate = _prefs.getString(_kShotsDate) ?? '';
     final idx = _prefs.getString(_kIndex);

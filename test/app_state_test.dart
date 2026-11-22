@@ -5,8 +5,9 @@ import 'package:focal_cam/data/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('커스텀 프리셋 저장 → 재시작 후 복원 → 삭제', () async {
-    SharedPreferences.setMockInitialValues({});
+  test('커스텀 프리셋 저장 → 재시작 후 복원 → 삭제 (Pro)', () async {
+    // 내 필터는 Pro 기능 → 구매 저장값으로 Pro 상태에서 확인.
+    SharedPreferences.setMockInitialValues({'pro_entitled_v1': true});
     final prefs = await SharedPreferences.getInstance();
     final s = AppState(prefs);
     final saved = await s.upsertCustom(
@@ -34,6 +35,8 @@ void main() {
     final s = AppState(await SharedPreferences.getInstance());
     expect(s.baseFocal, 26);
     expect(s.focal, 35);
-    expect(s.maxLongEdge, isNull);
+    expect(s.maxLongEdge, kDefaultMaxLongEdge); // 기본 긴 변 4096
+    expect(kDefaultMaxLongEdge, 4096);
+    expect(s.isPro, isFalse);
   });
 }
