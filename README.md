@@ -23,7 +23,7 @@
 - 저장 기본값 긴 변 4096px, 축소 디코드·디코드 예산 52MP·현상 한 번에 하나씩.
 - 셔터음: **한국**에서는 무음·진동 모드에서도 표준(TTA) 크기로, **한국 밖**은 시스템 음량·무음 모드를 따름. 지역은 SIM → 통신망 → 시간대 → 지역 설정 순서로 판단(`lib/core/shutter_policy.dart`). 설정 문구도 지역별.
 - 안드로이드 적응형 아이콘, iOS 권한 문구 en/ko, **업로드 키 서명**(키는 저장소 밖, 절차·백업은 `store/RELEASE.md`).
-- 출시 문서: [`store/RELEASE.md`](store/RELEASE.md) · [`store/PLAY_CONSOLE_SETUP.md`](store/PLAY_CONSOLE_SETUP.md) (Play Console 설정 가이드) · 개인정보처리방침 · 등록정보 ko/en · 데이터 보안 · 콘텐츠 등급.
+- 출시 문서: [`store/RELEASE.md`](store/RELEASE.md) · [`store/PLAY_CONSOLE_SETUP.md`](store/PLAY_CONSOLE_SETUP.md) (Play Console 설정 가이드) · 개인정보처리방침 공개본 https://primelens-legal.vercel.app/privacy (영문 `/privacy/en`, 문의 ftdxdev@gmail.com) · 개인정보처리방침 · 등록정보 ko/en · 데이터 보안 · 콘텐츠 등급.
 
 ## v0.4.0 — Prime Lens Camera · 화각 별칭 · 실제 샘플 사진 · 셔터음
 

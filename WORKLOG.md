@@ -2,7 +2,7 @@
 
 > **English summary.** Prime Lens Camera (formerly the working title "포칼캠 / FocalCam") is an Android-first Flutter camera app by AI App Company. It treats the phone like a body with a set of **prime lenses**: you pick a 35mm-equivalent focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) instead of pinch-zooming. Per-device calibration makes the "mm" real on each phone. Nine trademark-safe film looks plus a custom filter editor run through the app's own develop pipeline. The design is a "mechanical body" UI. The UI is Korean/English, and the plan is a one-time purchase (no subscription). Built in five commits on 2026-11-22 (KST): MVP → device calibration → design-team UI → quieter shutter → rebrand, focal aliases and CC0 sample photos. On 13:16 KST the CEO merged PR #1, which adds a gallery-save Retry snackbar, a simpler 'Crop capture' readout that you tap for details, an 'Edit this film' button, brand artwork with launcher icons, and a native Android volume-key shutter. A CI APK workflow is pending on an unmerged branch. v0.5.0+6 (branch `feat/pro-and-launch-prep`, PR to `main`, not merged) adds the CEO-approved **free + one-time 'Pro' unlock** (`primelens_pro`; free = 35mm + 4 films, Pro = all lenses, films and the editor), a memory-safe develop pipeline with a 4096 px default, honest shutter-sound copy, an Android adaptive icon, iOS en/ko permission strings, release signing with an upload key kept outside the repo (created 14:56 KST after CEO approval), a Korea-only shutter that sounds even in silent mode (TTA standard), and store documents in `store/` including a Play Console setup guide. **Not yet tested on real hardware; iOS has never been built.**
 
-작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준: `main` `6a83262` + 브랜치 `feat/pro-and-launch-prep` (pubspec v0.5.0+6, PR 대기)
+작성: 2026-11-22 (KST) · 작성자: G (AI App Company) · 기준: `main` `fd690d9`(PR #2 머지, v0.5.0+6) + 브랜치 `chore/contact-email-and-privacy-url`
 
 ---
 
@@ -94,7 +94,7 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ### 대기 중 (머지 안 함) — `origin/build/prime-lens-apk`
 - `.github/workflows/build-android-apk.yml`: GitHub Actions에서 범용(universal) APK를 빌드하는 CI입니다. **아직 리뷰·머지 전**이라 `main`에는 없습니다.
 
-### `feat/pro-and-launch-prep` — v0.5.0+6 무료 + 1회 구매 Pro, 출시 준비 (14:16~, PR 대기 · 머지 안 함)
+### `fd690d9` — PR #2 `feat/pro-and-launch-prep` 머지: v0.5.0+6 무료 + 1회 구매 Pro, 출시 준비 (14:16~, 15:19 대표님 머지)
 배경: 출시 준비도 점검(전체 약 35%, 스토어 제출 쪽 20%) 후 대표님이 **"무료 + 1회 구매 Pro"** 로 결정. 폰 없이 할 수 있는 일부터 진행.
 - **`a037822` Pro 권한 서비스** — `in_app_purchase`(Android Play Billing / iOS StoreKit).
   - 상품 id **`primelens_pro`** (비소모성, `lib/core/pro.dart`의 `kProProductId`). 구매 → `completePurchase`(안드로이드에선 이것이 acknowledge, 3일 안에 안 하면 자동 환불) → 기기에 저장.
@@ -117,7 +117,7 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 - **`21171c7` 스크린샷** — 무료/Pro 화면 5장 추가, 기존 화면 갱신. 정보 스트립의 펼침 아이콘을 스펙의 FcIcon으로(Material 아이콘이 하네스에서 빈 네모로 나오던 것).
 - 이 문서 커밋에서 pubspec **0.5.0+6**, 설정 버전 표시 0.5.0.
 - 확인: `flutter analyze` 문제 없음, **테스트 134개 통과**(+37), 스크린샷 하네스 16개 통과. `flutter build appbundle --release`(63.1MB), `flutter build apk --release --split-per-abi`(arm64 24.9MB → `dist/primelens-0.5.0-arm64.apk`, 디버그 키 서명) 성공.
-- `db3fa9c` 문서·버전 → PR #2 생성(https://github.com/ftdxdev/prime-lens-camera/pull/2, 머지 안 함).
+- `db3fa9c` 문서·버전 → PR #2 생성(https://github.com/ftdxdev/prime-lens-camera/pull/2). 15:19 KST 대표님이 `main`에 머지.
 
 #### 대표님 결정 반영 (14:56 KST) — 같은 브랜치, PR #2 갱신
 - **업로드 키 생성** (대표님 승인: 박스, 저장소 밖) — `/home/box/keys/primelens/`(700)에 `upload-keystore.jks`(PKCS12, RSA 4096, 별칭 `upload`, 10000일, `CN=Prime Lens Camera, O=AI App Company, C=KR`), 비밀번호는 `openssl rand` 무작위 값으로 `key.properties`(600)에만 저장 — 화면·로그·저장소·채팅에 출력하지 않음. 업로드 인증서 `upload_certificate.pem` 내보냄. 업로드 인증서 SHA-256 `99:AB:08:6B:92:6B:E5:46:A8:87:60:DA:C5:63:35:35:24:B9:58:11:11:1C:6A:4D:61:05:93:8D:42:C5:73:64`. **백업은 대표님 몫**(`store/RELEASE.md` 1장).
@@ -131,6 +131,14 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
   - 설정 문구가 지역별로 바뀜: 한국 '항상 켬 · 한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요' / 밖 '시스템 설정 · …무음·진동 모드를 따라요'.
   - 테스트 134 → 154 (+18 셔터: 지역 우선순위·정규화, AppState, 설정 문구 ko/en, 네이티브 구현 검사, KR 음원 +8 dB; +2 출시 문서: Play 가이드·비밀번호 없음).
 - **Play Console 가이드** `store/PLAY_CONSOLE_SETUP.md` (출처 16개, 2026-11-22 확인). 개인정보처리방침·데이터 보안에 '국가 정보는 기기 안에서 셔터음 규칙에만' 한 줄 추가.
+
+### `chore/contact-email-and-privacy-url` — 문의 이메일 + 개인정보처리방침 공개 (18:14~)
+- 대표님 결정: 공개 문의 이메일 **`ftdxdev@gmail.com`**. `TODO-CONTACT@example.com`을 개인정보처리방침(ko/en)·등록정보 ko/en·Play 가이드에서 모두 교체. 시행일 2026-11-22. 앱 화면에는 이메일 문구가 없어 바꿀 곳 없음.
+- **개인정보처리방침 공개**: Vercel 팀 `ftdx`에 새 프로젝트 **`primelens-legal`**(인증 보호 없음, 정적 HTML)을 만들어 production 배포.
+  - 한국어 **https://primelens-legal.vercel.app/privacy** · 영어 https://primelens-legal.vercel.app/privacy/en · 안내 https://primelens-legal.vercel.app/
+  - `curl`(인증 없이)로 세 주소 모두 HTTP 200, 이메일 표시 확인.
+  - 원본은 `store/privacy-policy.md`, `tool/build_legal_site.py`가 `legal-site/`를 만듦(외부 라이브러리 없음). 다시 배포하는 절차는 `store/RELEASE.md` 1-1장.
+- RELEASE·PLAY_CONSOLE_SETUP·등록정보·데이터 보안 문서에 URL 기입. 테스트가 사이트 HTML과 원본 md(절 제목·이메일·시행일)를 대조.
 
 ## 3. 시장조사 요약 (`research/market-2026-11.md`, 2026-11-22)
 
@@ -168,10 +176,10 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ## 4-1. 대표님 결정 필요 (정책·계정)
 
 1. ~~국내 셔터음 정책~~ → **결정(14:56)**: 한국에서는 무음·진동 모드에서도 표준 크기로. 구현 완료(`a03e8e3`), 실기기 dBA 측정은 남음.
-2. **문의 이메일** (⏳ 대기): 개인정보처리방침·스토어 등록정보·Play 공개 개발자 이메일 (`store/privacy-policy.md`의 `TODO-CONTACT@example.com`).
+2. ~~문의 이메일~~ → **결정(18:14)**: `ftdxdev@gmail.com`. 반영 완료.
 3. ~~업로드 키 보관 위치~~ → **결정(14:56)**: 박스 `/home/box/keys/primelens/`에 생성 완료. ⚠️ **대표님이 이 폴더를 비밀 금고 + 오프라인 한 곳에 백업**해야 합니다(지금은 박스에만 있음). CI에 키를 넣을지도 결정 필요.
 4. **Play Console**: 개발자 계정 종류 — 사업자등록이 있으면 **조직 계정 권장**(D-U-N-S 필요, 12명×14일 테스트 없음). 개인이면 비공개 테스트 12명×14일 필수. 인앱 상품 `primelens_pro`(₩3,900 / $2.99), 라이선스 테스터. 한국 판매 시 통신판매업 신고번호·부가세 신고 여부는 세무사 확인. 절차: `store/PLAY_CONSOLE_SETUP.md`.
-5. **개인정보처리방침 공개 URL**: GitHub Pages(저장소는 비공개라 별도 공개 저장소 필요) 또는 회사 웹사이트.
+5. ~~개인정보처리방침 공개 URL~~ → https://primelens-legal.vercel.app/privacy (Vercel `primelens-legal`). 회사 도메인이 생기면 옮기기만 하면 됨.
 
 ## 5. 알려진 한계
 
@@ -196,9 +204,9 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 
 1. **실기기 검증**: 갤럭시 S·Z, 픽셀, 샤오미에서 화각 실측, 렌즈 전환, 셔터 지연, 셔터음·진동, 네이티브 볼륨 키 셔터, 저장 실패 시 다시 시도 동작을 확인합니다.
 2. 75mm 화질: 고해상 센서 모드를 쓰고, 저장 해상도를 표시하고, 망원이 없는 폰에서는 안내합니다.
-3. ~~1회 구매 Pro와 무료 범위~~, ~~스토어 문서~~, ~~적응형 아이콘~~, ~~서명 배선~~ → v0.5.0 (PR 대기). 남은 것: ~~업로드 키 생성~~(완료, 백업은 대표님), Play Console 앱·인앱 상품 등록(`store/PLAY_CONSOLE_SETUP.md`), 라이선스 테스터 결제 시험, **실기기 스크린샷**, 스플래시 화면.
+3. ~~1회 구매 Pro와 무료 범위~~, ~~스토어 문서~~, ~~적응형 아이콘~~, ~~서명 배선~~ → v0.5.0 (PR #2 머지). 남은 것: ~~업로드 키 생성~~(완료, 백업은 대표님), Play Console 앱·인앱 상품 등록(`store/PLAY_CONSOLE_SETUP.md`), 라이선스 테스터 결제 시험, **실기기 스크린샷**, 스플래시 화면.
 3-1. CI 브랜치 `build/prime-lens-apk` 리뷰 후 머지 여부를 결정합니다(서명 키는 GitHub Secrets로).
-4. 위 '4-1. 대표님 결정 필요'의 남은 항목(문의 이메일, 키 백업, Play 계정 종류, 공개 URL).
+4. 위 '4-1. 대표님 결정 필요'의 남은 항목(키 백업, Play 계정 종류).
 5. 프리뷰 GPU 셰이더화(FragmentProgram), 현상 네이티브/GPU 가속.
 6. 필터 레시피 공유(코드·QR), 3D LUT 가져오기.
 7. iOS 빌드는 안드로이드 반응을 보고 결정합니다.
@@ -206,5 +214,5 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ## 7. 저장소 안내
 
 - `README.md` — 기능·빌드 방법·스크린샷 / `CHANGELOG.md` — 버전별 변경 / `CREDITS.md` — 외부 자료 출처·라이선스
-- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사 / `store/` — 출시 절차(RELEASE)·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급
+- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사 / `store/` — 출시 절차(RELEASE)·Play Console 가이드·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급 / `legal-site/` — 개인정보처리방침 공개 사이트(생성물, `tool/build_legal_site.py`)
 - APK는 저장소에 넣지 않습니다(`dist/`는 무시). 빌드: `flutter build apk --release --split-per-abi`

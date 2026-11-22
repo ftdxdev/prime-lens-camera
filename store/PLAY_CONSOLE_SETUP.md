@@ -39,7 +39,7 @@
 1. https://play.google.com/console/signup 에 회사용 Google 계정으로 로그인 (개인 Gmail과 분리 권장).
 2. 계정 유형 선택 → 개발자 이름 `AI App Company`(스토어에 표시, 나중에 바꿀 수 있음).
 3. 연락처 이메일·전화, 개발자(공개) 이메일·전화 입력 → **각각 일회용 비밀번호로 인증**. 이 연락처는 계정이 있는 동안 계속 살아 있어야 합니다.
-   - ⚠️ 공개 이메일은 개인정보처리방침의 문의 이메일(아직 `TODO-CONTACT@example.com`)과 같게 두는 것을 권장.
+   - 공개(개발자) 이메일: **`ftdxdev@gmail.com`** (대표님 결정 2026-11-22, 개인정보처리방침·등록정보의 문의 이메일과 같음).
 4. 등록비 **US$25 1회**(환불 불가) 신용·체크카드 결제 (선불카드 불가).
 5. **본인 확인**: 결제 프로필의 이름·주소와 **서류가 정확히 일치**해야 합니다. 조직은 등록 서류 + 권한자 신분증. 흑백·복사본·만료 신분증은 거절됩니다.
 6. (새 개인 계정) **실제 안드로이드 기기 확인**: Android 10 이상, 루팅 안 된 폰에 Play Console 앱을 설치하고 Console의 QR 코드 과제에서 '확인'을 눌러야 끝납니다.
@@ -68,7 +68,7 @@
 
 | 항목 | 답 | 근거 문서 |
 |---|---|---|
-| 개인정보처리방침 | ⚠️ 공개 URL 필요. `store/privacy-policy.md`를 회사 웹사이트·GitHub Pages·노션 공개 페이지 등에 올리고 그 URL 입력. 문의 이메일 TODO를 먼저 채울 것 | `store/privacy-policy.md` |
+| 개인정보처리방침 | **https://primelens-legal.vercel.app/privacy** 입력 (영문: https://primelens-legal.vercel.app/privacy/en). 문의 `ftdxdev@gmail.com` | `store/privacy-policy.md` → `legal-site/` (`RELEASE.md` 1-1장) |
 | 앱 액세스 | 로그인 없음 → 모든 기능 제한 없이 이용 가능 (Pro 기능 심사용 안내: "Pro는 인앱 구매. 무료 기능만으로 앱 동작 확인 가능") | — |
 | 광고 | 광고 없음 | — |
 | 콘텐츠 등급 | IARC 설문 → 전체이용가 / Everyone 예상 | `store/content-rating.md` |
@@ -138,7 +138,7 @@
 ## 9. 프로덕션 출시 전 마지막 확인
 
 - [ ] 대상 API: 2026-08-31부터 새 앱은 **Android 16 (API 36) 이상**을 대상으로 해야 함 → 현재 빌드 `targetSdkVersion 36` ✅
-- [ ] 문의 이메일·개인정보처리방침 URL 채움 (⚠️ 아직 TODO)
+- [x] 문의 이메일(`ftdxdev@gmail.com`)·개인정보처리방침 URL(https://primelens-legal.vercel.app/privacy) 채움
 - [ ] 업로드 키 백업 완료 (⚠️ 대표님, `RELEASE.md` 1장)
 - [ ] 실기기 점검 (`RELEASE.md` 5장, 한국 셔터음 포함)
 - [ ] 국가/지역: 처음엔 대한민국 + 미국 등 소수로 시작해도 됨 (Test and release → Production → Countries/regions)

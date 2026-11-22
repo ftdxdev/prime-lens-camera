@@ -49,11 +49,26 @@ keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | g
 
 - CI(`build/prime-lens-apk` 브랜치)를 쓸 경우: `.jks`와 비밀번호를 GitHub Secrets에 넣고 워크플로에서 임시 `key.properties`를 만들어 `PRIMELENS_KEY_PROPERTIES`로 넘깁니다. ⚠️ 키를 CI에 넣을지는 대표님 결정.
 
+## 1-1. 개인정보처리방침 공개 URL (2026-11-22 공개)
+| 언어 | URL |
+|---|---|
+| 한국어 (Play Console에 입력) | **https://primelens-legal.vercel.app/privacy** |
+| English | https://primelens-legal.vercel.app/privacy/en |
+| 안내 페이지 | https://primelens-legal.vercel.app/ |
+
+- 호스팅: Vercel 팀 `ftdx`의 프로젝트 **`primelens-legal`** (정적 HTML 3장, 인증 보호 없음, 빌드 없음). 다른 Vercel 프로젝트와 무관.
+- 원본은 `store/privacy-policy.md`. 고치면:
+  1. `python3 tool/build_legal_site.py` → `legal-site/`(index.html, privacy.html, privacy/en.html, vercel.json) 다시 생성
+  2. `legal-site/`를 `primelens-legal` 프로젝트에 production 으로 다시 배포 (Vercel 연결 또는 `vercel deploy --prod legal-site`)
+  3. `curl -s -o /dev/null -w '%{http_code}' https://primelens-legal.vercel.app/privacy` 가 200인지, 이메일이 보이는지 확인
+  4. 내용이 바뀌면 시행일도 바꿉니다.
+- 주소가 `*.vercel.app`이라 회사 도메인이 생기면 그쪽으로 옮기고 Play Console URL도 바꾸면 됩니다.
+
 ## 2. Play Console 앱 만들기
 1. 앱 만들기: 이름 `Prime Lens Camera`, 기본 언어 한국어, 앱(게임 아님), **무료**(유료 앱 아님 — 결제는 인앱 상품).
 2. **Play App Signing** 사용(기본값). 첫 AAB 업로드 시 업로드 키가 등록됩니다.
 3. 앱 콘텐츠:
-   - 개인정보처리방침 URL ← `store/privacy-policy.md`를 공개 URL로 올린 뒤 (⚠️ 문의 이메일 필요)
+   - 개인정보처리방침 URL ← **https://primelens-legal.vercel.app/privacy** (영문 https://primelens-legal.vercel.app/privacy/en). 문의 이메일 `ftdxdev@gmail.com`.
    - 데이터 보안 ← `store/data-safety.md`
    - 콘텐츠 등급 ← `store/content-rating.md`
    - 광고: 없음 / 타깃 연령: 13세 이상 권장(아동 대상 아님) / 뉴스 앱 아님 / 정부 앱 아님 / 금융 기능 없음

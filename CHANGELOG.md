@@ -6,9 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Dates are KST (UTC+9). See [WORKLOG.md](WORKLOG.md) for background and decisions.
 
 ## [Unreleased]
-Nothing yet.
+### Added
+- Public privacy policy (ko/en) at https://primelens-legal.vercel.app/privacy and https://primelens-legal.vercel.app/privacy/en, served as static pages from the new Vercel project `primelens-legal`; generated from `store/privacy-policy.md` by `tool/build_legal_site.py` into `legal-site/`.
+### Changed
+- Public contact email is now `ftdxdev@gmail.com` (privacy policy, store listings, Play Console guide); privacy policy effective date set to 2026-11-22.
+- `store/RELEASE.md`, `store/PLAY_CONSOLE_SETUP.md`, listing and data-safety docs now carry the policy URL. Tests check the site matches the source policy.
 
-## [0.5.0+6] - 2026-11-22 — branch `feat/pro-and-launch-prep` (PR, not merged)
+## [0.5.0+6] - 2026-11-22 — PR #2 `feat/pro-and-launch-prep`, merged into `main` 15:19 KST (`fd690d9`)
 Monetization decided by the CEO: **free + one-time "Pro" unlock**, no subscription, no ads.
 Includes the PR #1 changes listed under *0.4.x (PR #1)* below.
 

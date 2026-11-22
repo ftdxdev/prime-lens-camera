@@ -27,5 +27,5 @@
 
 ## 3. 함께 확인할 항목
 - 권한(v0.5.0 릴리스 APK `aapt2 dump badging` 기준): `CAMERA`, `WRITE_EXTERNAL_STORAGE`(Android 9 이하만), `READ_EXTERNAL_STORAGE`(사진 플러그인, 구형 Android 갤러리 접근), `com.android.vending.BILLING`·`INTERNET`·`ACCESS_NETWORK_STATE`(Google Play 결제 라이브러리가 추가 — 결제 통신 전용, 앱 자체 통신 없음). `RECORD_AUDIO`는 매니페스트에서 제거됨.
-- 개인정보처리방침 URL: `store/privacy-policy.md`를 공개 URL에 올린 뒤 입력 (TODO).
+- 개인정보처리방침 URL: https://primelens-legal.vercel.app/privacy (영문 https://primelens-legal.vercel.app/privacy/en)
 - App Store(iOS) '앱 개인정보 보호' 라벨: **Data Not Collected**(데이터를 수집하지 않음).
