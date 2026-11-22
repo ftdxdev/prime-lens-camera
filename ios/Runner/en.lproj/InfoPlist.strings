@@ -1,0 +1,5 @@
+/* Permission prompts (English). Korean: ko.lproj/InfoPlist.strings */
+"CFBundleDisplayName" = "Prime Lens Camera";
+"NSCameraUsageDescription" = "Prime Lens Camera uses the camera to take photos.";
+"NSPhotoLibraryAddUsageDescription" = "Prime Lens Camera saves the photos you take to your photo library.";
+"NSPhotoLibraryUsageDescription" = "Prime Lens Camera opens a photo you choose so you can preview films in the filter editor.";

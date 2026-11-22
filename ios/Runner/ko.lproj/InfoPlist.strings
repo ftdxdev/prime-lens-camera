@@ -1,0 +1,5 @@
+/* 권한 안내 (한국어). English: en.lproj/InfoPlist.strings */
+"CFBundleDisplayName" = "Prime Lens Camera";
+"NSCameraUsageDescription" = "사진을 찍으려면 카메라 권한이 필요해요.";
+"NSPhotoLibraryAddUsageDescription" = "찍은 사진을 사진 앱에 저장하려면 권한이 필요해요.";
+"NSPhotoLibraryUsageDescription" = "필터 편집기에서 사진을 불러오려면 권한이 필요해요.";
