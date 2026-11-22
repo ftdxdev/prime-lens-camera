@@ -59,19 +59,24 @@ class MainActivity : FlutterActivity() {
      *   시스템 효과음(USAGE_ASSISTANCE_SONIFICATION) 스트림으로 → 시스템 음량·무음·진동 모드를 따른다.
      * - 한국 (enforced=true, TTA 표준 TTAK.KO-06.0063/R2: 무음 모드에서도 60~68 dBA):
      *   assets/sounds/shutter_kr.wav (+8dB, AOSP 기본 셔터음과 같은 크기) 를
-     *   1) 기기가 셔터음을 강제하면(국내 출시폰, API 33+ MediaActionSound.mustPlayShutterSound) 또는 벨소리 모드면
-     *      FLAG_AUDIBILITY_ENFORCED (= STREAM_SYSTEM_ENFORCED, 제조사가 표준 크기로 고정해 둔 스트림)
-     *   2) 그 밖에 무음·진동 모드면(해외 구매폰 등) 알람(USAGE_ALARM) 스트림 → 무음 모드에서도 울림.
+     *   1) 벨소리 모드: 일반 효과음 스트림(USAGE_ASSISTANCE_SONIFICATION) — 시스템 음량을 따름.
+     *      (예전엔 벨소리에서도 FLAG_AUDIBILITY_ENFORCED 를 써서 음량이 고정·과하게 들릴 수 있었음)
+     *   2) 무음·진동 + 기기가 셔터음을 강제하면(국내 출시폰, API 33+ mustPlayShutterSound)
+     *      FLAG_AUDIBILITY_ENFORCED (= STREAM_SYSTEM_ENFORCED)
+     *   3) 무음·진동 + 강제 아님(해외 구매폰 등) 알람(USAGE_ALARM) 스트림 → 무음 모드에서도 울림.
      *      이때 크기는 사용자의 알람 음량을 따른다 (앱이 사용자 음량 설정을 바꾸지는 않음).
+     *   시스템 MediaActionSound 는 커스텀 음원이 아직 안 올랐을 때만 쓴다. 커스텀과 겹쳐 두 번
+     *   나지 않게, 풀이 준비되면 시스템 클릭은 재생하지 않는다.
      *   dBA 는 기기·케이스마다 달라 앱이 잴 수 없다 → 실기기 측정 필요 (WORKLOG).
      */
     private var soundPool: SoundPool? = null
     private var enforcedPool: SoundPool? = null
     private var alarmPool: SoundPool? = null
     private var shutterId = 0
+    private var sonificationKrId = 0
     private var enforcedId = 0
     private var alarmId = 0
-    private val readyPools = mutableSetOf<SoundPool>()
+    private val readyIds = mutableSetOf<Int>()
     private var systemShutter: MediaActionSound? = null
 
     private fun assetToCache(asset: String, name: String): File {
@@ -84,12 +89,19 @@ class MainActivity : FlutterActivity() {
 
     private fun makePool(attrs: AudioAttributes): SoundPool {
         val pool = SoundPool.Builder().setMaxStreams(2).setAudioAttributes(attrs).build()
-        pool.setOnLoadCompleteListener { p, _, status -> if (status == 0) synchronized(readyPools) { readyPools.add(p) } }
+        pool.setOnLoadCompleteListener { _, id, status ->
+            if (status == 0) synchronized(readyIds) { readyIds.add(id) }
+        }
         return pool
     }
 
-    private fun isReady(pool: SoundPool?): Boolean =
-        pool != null && synchronized(readyPools) { pool in readyPools }
+    private fun isReady(id: Int): Boolean = id != 0 && synchronized(readyIds) { id in readyIds }
+
+    private fun playLoaded(pool: SoundPool?, id: Int): Boolean {
+        if (pool == null || !isReady(id)) return false
+        pool.play(id, 1f, 1f, 1, 0, 1f)
+        return true
+    }
 
     private fun loadShutterSound() {
         if (soundPool != null) return
@@ -101,9 +113,11 @@ class MainActivity : FlutterActivity() {
         )
         soundPool = normal
         shutterId = normal.load(assetToCache("assets/sounds/shutter.wav", "fc_shutter.wav").absolutePath, 1)
+        // 한국·벨소리 모드: 같은 효과음 스트림으로 kr 음원(음량은 시스템 따름)
+        sonificationKrId = normal.load(assetToCache("assets/sounds/shutter_kr.wav", "fc_shutter_kr.wav").absolutePath, 1)
     }
 
-    /** 한국용 풀은 Dart 가 지역을 KR 로 판단했을 때만 만든다 (prepareShutter). */
+    /** 한국용 강제·알람 풀. 엔진 시작 때와 prepareShutter 에서 호출. */
     private fun loadEnforcedShutterSound() {
         if (enforcedPool != null) return
         val kr = assetToCache("assets/sounds/shutter_kr.wav", "fc_shutter_kr.wav").absolutePath
@@ -132,22 +146,21 @@ class MainActivity : FlutterActivity() {
 
     private fun playShutter(enforced: Boolean): Boolean {
         if (!enforced) {
-            val pool = soundPool
-            if (!isReady(pool)) return false
             // 음원 자체를 기본 셔터음보다 약 8dB 작게 만들었으므로 볼륨은 1.0
-            pool!!.play(shutterId, 1f, 1f, 1, 0, 1f)
-            return true
+            return playLoaded(soundPool, shutterId)
         }
         loadEnforcedShutterSound()
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val ringerNormal = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
-        val useEnforced = deviceForcesShutterSound() == true || ringerNormal
-        val (pool, id) = if (useEnforced) enforcedPool to enforcedId else alarmPool to alarmId
-        if (isReady(pool)) {
-            pool!!.play(id, 1f, 1f, 1, 0, 1f)
-            return true
+        // 벨소리 모드에서는 강제 스트림을 쓰지 않는다 (음량 고정·과대 출력 방지).
+        // 무음·진동에서만 강제/알람 스트림으로 TTA 를 맞춘다.
+        val (pool, id) = when {
+            ringerNormal -> soundPool to sonificationKrId
+            deviceForcesShutterSound() == true -> enforcedPool to enforcedId
+            else -> alarmPool to alarmId
         }
-        // 아직 로드 전이면 시스템 셔터음으로라도 (국내폰은 강제 스트림)
+        if (playLoaded(pool, id)) return true
+        // 커스텀 음원이 아직 없으면(첫 수 ms) 시스템 클릭으로 한 번만. 커스텀과 동시에 재생하지 않음.
         val sys = systemShutter ?: MediaActionSound().also { systemShutter = it }
         sys.play(MediaActionSound.SHUTTER_CLICK)
         return true
@@ -181,6 +194,8 @@ class MainActivity : FlutterActivity() {
             }
         }
         try { loadShutterSound() } catch (_: Exception) {}
+        // 한국 첫 촬영에서 풀 미준비 → 시스템 클릭이 섞이지 않게 미리 올린다.
+        try { loadEnforcedShutterSound() } catch (_: Exception) {}
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDeviceInfo" -> result.success(
