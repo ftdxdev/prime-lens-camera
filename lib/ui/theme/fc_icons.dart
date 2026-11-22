@@ -25,6 +25,7 @@ enum FcIconData {
   delete,
   share,
   noPhoto,
+  lock,
 }
 
 const _bolt = 'M13 3 6 13h5l-1 8 7-10h-5l1-8z';
@@ -52,6 +53,7 @@ const Map<FcIconData, String> _paths = {
   FcIconData.delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
   FcIconData.share: 'M12 4v11M8 8l4-4 4 4M5 13v7h14v-7',
   FcIconData.noPhoto: 'M3 8h4l2-3h6l2 3h4v11H3z M3 3l18 18',
+  FcIconData.lock: 'M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3 M12 15v2',
 };
 
 const Map<FcIconData, List<(double, double, double)>> _circles = {

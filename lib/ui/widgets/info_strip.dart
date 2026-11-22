@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/focal.dart';
 import '../../data/app_state.dart';
 import '../../l10n/l10n.dart';
+import '../theme/fc_icons.dart';
 import '../theme/fc_tokens.dart';
 
 class InfoStrip extends StatefulWidget {
@@ -172,7 +173,13 @@ class _InfoStripState extends State<InfoStrip>
     final interactive = !w.front && !w.failed && plan != null;
     void toggleDetails() => setState(() => _showDetails = !_showDetails);
     if (interactive) {
-      left.add(Icon(_showDetails ? Icons.expand_less : Icons.expand_more, size: 16));
+      left.add(
+        FcIcon(
+          _showDetails ? FcIconData.expandLess : FcIconData.expandMore,
+          size: 16,
+          color: FcColors.mute,
+        ),
+      );
     }
     final noAnim = MediaQuery.maybeDisableAnimationsOf(context) == true;
     return MediaQuery(

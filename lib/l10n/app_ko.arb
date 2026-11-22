@@ -336,11 +336,13 @@
   "haptics": "햅틱",
   "hapticsSub": "다이얼·셔터 진동",
   "shutterSound": "셔터음",
-  "shutterSoundSub": "부드러운 기계식 셔터음 · 국내 촬영음 권고에 따라 끌 수 없어요",
-  "alwaysOn": "항상 켬",
+  "shutterSoundSub": "부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요",
+  "followsSystem": "시스템 설정",
+  "shutterSoundSubKr": "한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요",
+  "shutterAlwaysOn": "항상 켬",
   "secSave": "저장",
   "resolution": "저장 해상도",
-  "resolutionSub": "원본은 현상에 몇 초 더 걸려요",
+  "resolutionSub": "원본은 현상이 느리고 메모리를 더 써요",
   "resOriginal": "원본",
   "resLongEdge": "긴 변 {n}",
   "@resLongEdge": {
@@ -351,6 +353,84 @@
     }
   },
   "jpegQuality": "JPEG 품질",
+  "proTitle": "Prime Lens Pro",
+  "proLead": "한 번 사면 모든 렌즈와 필름을 계속 써요.",
+  "proReasonLens": "{n}mm {alias} · Pro 렌즈",
+  "@proReasonLens": {
+    "placeholders": {
+      "alias": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proReasonFilm": "{name} · Pro 필름",
+  "@proReasonFilm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proReasonEditor": "필터 편집기 · Pro 기능",
+  "proRowLenses": "렌즈",
+  "proRowFilms": "필름",
+  "proRowFilmsValue": "{n}종 추가 · 전부 {a}종",
+  "@proRowFilmsValue": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proRowEditor": "편집기",
+  "proRowEditorValue": "필터 편집 · 내 필터 저장",
+  "proRowTerms": "결제",
+  "proRowTermsValue": "1회 구매 · 구독·광고 없음",
+  "proBuy": "{price} 구매",
+  "@proBuy": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "proBuyNoPrice": "구매",
+  "proPurchasing": "결제 진행 중…",
+  "proLoading": "스토어 확인 중…",
+  "proPending": "결제 대기 중이에요. 완료되면 자동으로 열려요.",
+  "proUnavailable": "지금은 스토어에 연결할 수 없어요. 무료 기능은 그대로 쓸 수 있어요.",
+  "proError": "결제를 마치지 못했어요. 다시 시도해 주세요.",
+  "proRestore": "구매 복원",
+  "proRestoreSub": "이전에 산 Pro를 다시 불러와요",
+  "proRestored": "Pro를 복원했어요",
+  "proNothingToRestore": "이 계정에서 구매 내역을 찾지 못했어요",
+  "proRestoreFailed": "복원하지 못했어요. 스토어 연결을 확인해 주세요.",
+  "proNote": "결제는 Google Play·App Store가 처리해요. 같은 계정이면 다른 기기에서도 복원돼요.",
+  "proOwned": "Pro 사용 중 · 고마워요",
+  "proUnlockedNow": "모든 렌즈와 필름이 열렸어요",
+  "proNotNow": "나중에",
+  "proLockedSem": "{name}, 잠김, Pro",
+  "@proLockedSem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proLockedHint": "두 번 탭하여 Pro 안내 보기",
+  "secPro": "Pro",
+  "proStatusFree": "무료 버전",
+  "proStatusFreeSub": "35mm와 필름 4종 · Pro는 1회 구매",
+  "proStatusOwnedSub": "모든 렌즈·필름·편집기",
+  "proSeeMore": "Pro 보기",
+  "debugPro": "[디버그] Pro 강제 열기",
+  "debugProSub": "디버그 빌드에만 보여요 · 테스트용",
   "secInfo": "정보",
   "focalGuide": "각 화각마다 \"그 화각 이하에서 가장 긴 렌즈\"를 고르고 나머지는 줌으로 맞춰요. 폰이 초광각 전환을 허용하지 않으면 24·28mm는 기본 화각까지만 넓어지고, 최대 줌을 넘으면 저장할 때 가운데를 잘라내요(주황 프레임). 사진에는 화각·렌즈·필름 정보가 EXIF로 함께 저장돼요.",
   "licenses": "오픈소스 라이선스",

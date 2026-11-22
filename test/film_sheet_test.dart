@@ -15,7 +15,8 @@ void main() {
 
   setUp(() async {
     FcHaptics.enabled = false;
-    SharedPreferences.setMockInitialValues({});
+    // 전체 시트 동작(내 필터 포함)은 Pro 상태에서 확인. 무료 잠금은 pro_ui_test.dart.
+    SharedPreferences.setMockInitialValues({'pro_entitled_v1': true});
     s = AppState(await SharedPreferences.getInstance());
     await s.upsertCustom(
       const Preset(

@@ -1,8 +1,8 @@
-# Prime Lens Camera — v0.4.0
+# Prime Lens Camera — v0.5.0
 
 > 작업 기록: [WORKLOG.md](WORKLOG.md) · 변경 내역: [CHANGELOG.md](CHANGELOG.md) · 외부 자료 출처: [CREDITS.md](CREDITS.md)
 >
-> **Prime Lens Camera** — an Android-first Flutter camera app: pick a prime-lens focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) with per-device calibration, shoot through trademark-safe film looks, build your own. Korean/English UI. Not yet tested on real hardware.
+> **Prime Lens Camera** — an Android-first Flutter camera app: pick a prime-lens focal length (24 Street · 28 Snap · 35 Story · 50 Eye · 75 Portrait) with per-device calibration, shoot through trademark-safe film looks, build your own. Korean/English UI. Free + one-time **Pro** unlock (`primelens_pro`). Not yet tested on real hardware.
 
 화각(24·28·35·50·75mm)을 골라 찍고, 필름 느낌 필터를 직접 만들어 쓰는 안드로이드 카메라 앱입니다. Flutter로 만들었습니다.
 
@@ -10,6 +10,20 @@
 - 저장소 폴더·Dart 패키지 이름은 그대로 `focal_cam` (내부 이름만, 화면·패키지 id에는 안 나옴)
 - 최소 안드로이드: 7.0 (API 24)
 - 화면: 세로 고정, **한국어 / 영어** (기기 언어가 한국어면 한국어, 그 밖은 영어). v0.3.0부터 디자인팀 "기계식 바디" UI (`design/DESIGN_SPEC.md`)
+
+## v0.5.0 — 무료 + 1회 구매 Pro · 출시 준비
+
+| 무료 촬영 (잠긴 렌즈) | Pro 시트 (50mm를 눌렀을 때) | Pro 시트 (영어, 필름) | 무료 필름 시트 |
+|---|---|---|---|
+| ![](screenshots/main_35mm_free_locked.png) | ![](screenshots/pro_sheet_lens50_ko.png) | ![](screenshots/pro_sheet_film_en.png) | ![](screenshots/film_select_sheet_free.png) |
+
+- **무료**: 35mm Story + 필름 4칸(스탠다드·크롬·네거·모노). **Pro (1회 구매, 구독·광고 없음)**: 24·28·50·75mm, 필름 9종 전부, 필터 편집기·내 필터. 범위는 `lib/core/pro.dart`.
+- 결제: `in_app_purchase`, 상품 id **`primelens_pro`**(비소모성). 구매·복원·acknowledge·기기 저장·시작 시 재확인. 스토어가 없으면 '연결 불가'만 표시하고 무료로 동작. 디버그 빌드에만 '[디버그] Pro 강제 열기'.
+- 잠긴 화각·필름·편집기를 **직접 눌렀을 때만** Pro 시트가 열립니다(자동 팝업·타이머 없음).
+- 저장 기본값 긴 변 4096px, 축소 디코드·디코드 예산 52MP·현상 한 번에 하나씩.
+- 셔터음: **한국**에서는 무음·진동 모드에서도 표준(TTA) 크기로, **한국 밖**은 시스템 음량·무음 모드를 따름. 지역은 SIM → 통신망 → 시간대 → 지역 설정 순서로 판단(`lib/core/shutter_policy.dart`). 설정 문구도 지역별.
+- 안드로이드 적응형 아이콘, iOS 권한 문구 en/ko, **업로드 키 서명**(키는 저장소 밖, 절차·백업은 `store/RELEASE.md`).
+- 출시 문서: [`store/RELEASE.md`](store/RELEASE.md) · [`store/PLAY_CONSOLE_SETUP.md`](store/PLAY_CONSOLE_SETUP.md) (Play Console 설정 가이드) · 개인정보처리방침 · 등록정보 ko/en · 데이터 보안 · 콘텐츠 등급.
 
 ## v0.4.0 — Prime Lens Camera · 화각 별칭 · 실제 샘플 사진 · 셔터음
 
@@ -43,7 +57,7 @@
 - 음원은 **직접 합성**(`tool/synth_shutter.py`)이라 라이선스 문제 없음 (`CREDITS.md`). 열림·닫힘 두 번의 작은 딸깍 + 낮은 '툭'.
 - 크기: 피크 −14 dBFS. AOSP 기본 `camera_click.ogg`와 50ms 창 RMS로 비교하면 **약 8 dB 작음(체감 약 55%)**.
 - 재생: 안드로이드 `SoundPool`(저지연, 미리 로드) · 시스템 효과음 스트림(`USAGE_ASSISTANCE_SONIFICATION`) — 강제 음량이 아니라 기기 시스템 음량·무음 모드를 따릅니다. iOS는 `AVAudioPlayer`(ambient, 미빌드).
-- 여전히 **항상 켬**(끄기 옵션 없음). **실기기에서 아직 들어보지 못했습니다** — 기종마다 시스템 음량이 달라 실제 체감은 폰에서 확인 필요.
+- 여전히 끄기 옵션은 없음(v0.5.0: 시스템 효과음 스트림이라 무음·진동 모드를 따른다고 설정 문구를 바로잡음). **실기기에서 아직 들어보지 못했습니다** — 기종마다 시스템 음량이 달라 실제 체감은 폰에서 확인 필요.
 
 ## v0.3.0 — "기계식 바디" UI
 
@@ -57,12 +71,12 @@
 - **화각 링**: 숫자 아래 별칭(`STREET·SNAP·STORY·EYE·PORTRAIT`, v0.4.0). 렌즈 경통 눈금처럼 손가락을 1:1로 따라오고, 값 칸을 지날 때마다 딸깍(`selectionClick`), 손을 떼면 100ms easeOut 스냅. 한 번에 최대 2칸, 숫자 탭으로도 이동. 최대 광각에 걸리면 별칭 왼쪽에 주황 점. **전면 카메라에서는 38%로 흐려지고 조작 불가.** 핀치 줌 없음.
 - **필름 플레이트**: 탭 → 밀착 인화지 시트, 길게 → 편집기, `‹ ›`와 **뷰파인더 좌우 스와이프**로 필름 순환. 내 필터에는 `내` 태그.
 - **필름 선택 시트**: 화면의 66.5%, 4열 3:4 밀착 썸네일 + 프레임 번호 `01…`, 선택 칸 주황 2dp 테두리, 점선 `+ 새 필터` 칸. 썸네일은 v0.4.0부터 **CC0 실제 사진 샘플(거리·풍경·음식·사람)을 필름별로 미리 현상한 것**이고, `내 사진`을 고르면 최근 사진을 줄여 필름별로 현상해 캐시합니다.
-- **셔터**: 링 74 / 원판 62 / 가공선 48. 누르면 58dp로 눌리며 `lightImpact`, 떼는 순간 `heavyImpact` + **셔터음(항상 켬, 끄기 옵션 없음, v0.4.0부터 부드러운 자체 음원)** + 60ms 블랙아웃. 실패하면 진동 + `저장 실패`. 오늘 찍은 장수 카운터 `No. 07`(자정 초기화, 100장부터 `99+`).
+- **셔터**: 링 74 / 원판 62 / 가공선 48. 누르면 58dp로 눌리며 `lightImpact`, 떼는 순간 `heavyImpact` + **셔터음(끄기 옵션 없음, 시스템 음량·무음 모드를 따름, v0.4.0부터 부드러운 자체 음원)** + 60ms 블랙아웃. 실패하면 진동 + `저장 실패`. 오늘 찍은 장수 카운터 `No. 07`(자정 초기화, 100장부터 `99+`).
 - **볼륨 키 셔터**: 볼륨 업/다운 = 셔터 (설정에서 끔). 이벤트가 안 오는 기기에서는 그냥 볼륨이 바뀌는 것으로 끝납니다(오류 없음).
 - **뷰파인더 오버레이**: 프레임 라인 코너, 3분할 격자 + 중앙 십자, 주황 초점 표시 + `AE·AF`, 크롭 시 바깥 55% 가림 + 주황 프레임 + `저장 영역 ×1.47`.
 - **편집기**: `기본·톤·질감·흑백·컬러` 5개 탭, Material 슬라이더 대신 **눈금자 슬라이더**(가로 드래그만, 탭 점프 없음, 0.1칸마다 딸깍, 0을 지날 때 더 강하게, 더블탭 = 시작점 값). 시작점 드롭다운, 상단 `초기화`(확인), 저장 시 상단 정보 띠, 저장 안 한 변경이 있으면 나가기 확인.
 - **갤러리**: 상단 `07 / 30`, 하단 데이터 각인 `35mm  크롬  2026.11.22  14:03` + 공유, 탭으로 띠 숨김, 두 손가락 확대.
-- **설정**: 섹션 머리 + 사각 토글 + 아래에서 올라오는 선택 시트. 새 항목: 프레임 라인 코너, 볼륨 키로 촬영, 햅틱, 셔터음(항상 켬 표시), 오픈소스 라이선스(서체 OFL).
+- **설정**: 섹션 머리 + 사각 토글 + 아래에서 올라오는 선택 시트. 새 항목: 프레임 라인 코너, 볼륨 키로 촬영, 햅틱, 셔터음(v0.5.0부터 "시스템 설정" 표시), 오픈소스 라이선스(서체 OFL).
 - **촬영 정보 기록**: 저장 JPEG의 EXIF에 `FocalLengthIn35mmFilm`, `ImageDescription`·`UserComment`(`Prime Lens Camera 75mm (target 75mm) lens=tele x1.47 crop=1.00 film=hardmono`), `Software=Prime Lens Camera`을 쓰고(원본 EXIF는 유지, 방향·크기·썸네일만 결과에 맞게 수정), 앱 안에도 사진별 JSON 색인(화각·렌즈·필름·시각)을 둡니다.
 - **서체**: IBM Plex Sans KR / IBM Plex Mono (SIL OFL 1.1), 원본 파일 그대로(서브셋·수정 없음) Regular + SemiBold 2개 굵기만 넣었습니다(Medium 자리는 Regular). Mono에 없는 한글은 Sans KR로 대체. 라이선스 원문은 `assets/fonts/OFL-*.txt`, 앱의 "오픈소스 라이선스"에 표시.
 - **아이콘**: Material 아이콘 대신 목업의 24 그리드 각진 선(1.5dp, square cap) 경로를 `CustomPainter`로 그립니다 (`lib/ui/theme/fc_icons.dart`).
@@ -214,13 +228,13 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 ```
 
 완성본은 `dist/`에 있습니다.
-- `dist/primelens-0.4.0-arm64.apk` (약 24.0MB): 요즘 안드로이드 폰은 대부분 이것
-- `dist/primelens-0.4.0-universal.apk` (약 61.8MB): 어떤 폰이든 설치되는 범용
+- `dist/primelens-0.5.0-arm64.apk` (약 24.9MB): v0.5.0, 요즘 안드로이드 폰은 대부분 이것. **업로드 키 서명**(Play에서 받은 앱과 서명이 달라 덮어 설치 안 됨). 'Pro 강제 열기'는 없음 — 결제 시험은 Play 내부 테스트 트랙에서
+- `dist/primelens-0.4.0-arm64.apk`, `dist/primelens-0.4.0-universal.apk`: 이전 버전
 - 패키지 id가 `com.aac.primelens`로 바뀌어 예전 포칼캠 위에 덮어 설치되지 않고 **새 앱으로 따로 설치**됩니다. 예전 `focalcam-*.apk`는 정리했습니다.
 
 (0.2.0보다 약 2MB 커진 건 번들 서체 때문입니다. Sans KR 2개 굵기 ≈ 5.6MB, 압축 후 약 2MB.)
 
-릴리스 APK는 지금 **디버그 키로 서명**되어 있습니다. 폰에 직접 설치하는 건 되지만, 스토어에 올리려면 정식 서명 키가 필요합니다.
+릴리스 APK·AAB는 이 박스에서는 **업로드 키로 서명**됩니다(키·비밀번호는 저장소 밖 `/home/box/keys/primelens/`). 서명 설정을 못 찾으면(다른 컴퓨터 등) 경고와 함께 디버그 키로 서명합니다 — [`store/RELEASE.md`](store/RELEASE.md).
 
 참고: 이 박스의 JDK17과 최신 Android Gradle Plugin의 lint가 충돌해서, `android/build.gradle.kts`에서 릴리스 lint(`lintVital*`)를 꺼 두었습니다.
 
@@ -233,6 +247,7 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 - `screenshots/main_75mm_hardmono_flip8_crop.png` — 목업 04 대응 (최대 줌 2배 기기 → 크롭)
 - `screenshots/main_75mm_hardmono_s26ultra.png`, `main_24mm_positive_unknown_limited.png` (최대 광각 점 `•STREET`), `settings.png`, `filters_contact_sheet.png`
 - v0.4.0 추가: `film_select_sheet_food.png`, `film_select_sheet_mine.png` (내 사진), `film_select_sheet_landscape_en.png`·`main_50mm_vivid_s26ultra_en.png` (영어)
+- v0.5.0 추가(무료/Pro): `main_35mm_free_locked.png`, `pro_sheet_lens50_ko.png`, `pro_sheet_film_en.png`, `film_select_sheet_free.png`, `settings_pro_section.png`. 기존 화면은 Pro 상태로 렌더링
 
 ## 한계 (MVP)
 
@@ -256,4 +271,4 @@ python3 tool/synth_shutter.py                # 셔터음 다시 합성 → asset
 3. 현상을 네이티브(RenderScript 대체 / GPU)로 옮겨 속도 개선
 4. 원본(무보정) 동시 저장 옵션, 필름 시트 실시간 11분할 프리뷰(성능 확인 후)
 5. 필터 공유(코드/QR), 3D LUT(.cube) 가져오기
-6. 앱 아이콘·스플래시, 정식 서명 키, 스토어 등록 준비
+6. 스플래시, Play Console 등록·인앱 상품 (`store/PLAY_CONSOLE_SETUP.md`), 한국 셔터음 실기기 dBA 측정

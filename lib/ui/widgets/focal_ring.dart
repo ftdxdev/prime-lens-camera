@@ -18,6 +18,10 @@ class FocalRing extends StatefulWidget {
   final int? limitedValue;
   final double spacing;
 
+  /// 잠긴 값 (Pro). 흐리게 + 작은 자물쇠. 그 칸에 멈추면 선택 대신 [onLocked] 를 부르고 되돌아간다.
+  final Set<int> lockedValues;
+  final ValueChanged<int>? onLocked;
+
   const FocalRing({
     super.key,
     required this.values,
@@ -26,6 +30,8 @@ class FocalRing extends StatefulWidget {
     this.enabled = true,
     this.limitedValue,
     this.spacing = 64,
+    this.lockedValues = const {},
+    this.onLocked,
   });
 
   /// 한 번의 드래그로 움직일 수 있는 최대 칸 수.
@@ -96,6 +102,12 @@ class FocalRingState extends State<FocalRing>
 
   void _commit(int index) {
     final v = widget.values[index];
+    if (widget.lockedValues.contains(v)) {
+      // 잠긴 렌즈: 원래 화각으로 돌아가고 안내만 (선택은 바뀌지 않음)
+      _animateTo(_selIndex);
+      widget.onLocked?.call(v);
+      return;
+    }
     _animateTo(index);
     if (v != widget.selected) widget.onChanged(v);
   }
@@ -144,7 +156,8 @@ class FocalRingState extends State<FocalRing>
     final l = l10n(context);
     String sem(int mm) {
       final a = focalAlias(l, mm);
-      return a.isEmpty ? l.mmSem(mm) : '${l.mmSem(mm)} $a';
+      final base = a.isEmpty ? l.mmSem(mm) : '${l.mmSem(mm)} $a';
+      return widget.lockedValues.contains(mm) ? l.proLockedSem(base) : base;
     }
 
     return Semantics(
@@ -186,6 +199,9 @@ class FocalRingState extends State<FocalRing>
                       limitedIndex: widget.limitedValue == null
                           ? -1
                           : vals.indexOf(widget.limitedValue!),
+                      locked: [
+                        for (final v in vals) widget.lockedValues.contains(v),
+                      ],
                       textScaler: MediaQuery.textScalerOf(context)
                           .clamp(maxScaleFactor: 1.3),
                     ),
@@ -206,8 +222,10 @@ class _RingPainter extends CustomPainter {
   final double pos;
   final double spacing;
   final int limitedIndex;
+  final List<bool> locked;
   final TextScaler textScaler;
   _RingPainter({
+    required this.locked,
     required this.values,
     required this.aliases,
     required this.pos,
@@ -237,13 +255,18 @@ class _RingPainter extends CustomPainter {
     for (var i = 0; i < values.length; i++) {
       final x = cx + (i - pos) * spacing;
       if (x < -spacing || x > size.width + spacing) continue;
-      final style = i == sel ? FcText.dialValue : FcText.dialTick;
+      final isLocked = i < locked.length && locked[i];
+      var style = i == sel ? FcText.dialValue : FcText.dialTick;
+      if (isLocked && i != sel) style = style.copyWith(color: FcColors.dim);
       final tp = TextPainter(
         text: TextSpan(text: '${values[i]}', style: style),
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout();
       tp.paint(canvas, Offset(x - tp.width / 2, 34 - tp.height / 2));
+      if (isLocked) {
+        _paintLock(canvas, Offset(x + tp.width / 2 + 6, 28));
+      }
       // 별칭 (각인 스타일, 숫자 아래)
       var aliasHalf = 0.0;
       final alias = i < aliases.length ? aliases[i] : '';
@@ -252,7 +275,7 @@ class _RingPainter extends CustomPainter {
           text: TextSpan(
             text: alias,
             style: FcText.engrave.copyWith(
-              color: i == sel ? FcColors.machined : FcColors.dim,
+              color: i == sel && !isLocked ? FcColors.machined : FcColors.dim,
               letterSpacing: 1.2,
             ),
           ),
@@ -282,8 +305,24 @@ class _RingPainter extends CustomPainter {
     canvas.drawPath(tri, Paint()..color = FcColors.signal);
   }
 
+  /// 7×9dp 각진 자물쇠 (몸통 + 고리). [o] 는 왼쪽 위.
+  static void _paintLock(Canvas canvas, Offset o) {
+    final p = Paint()
+      ..color = FcColors.dim
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawRect(Rect.fromLTWH(o.dx + 0.5, o.dy + 4.5, 6, 4), p);
+    final shackle = Path()
+      ..moveTo(o.dx + 1.5, o.dy + 4.5)
+      ..lineTo(o.dx + 1.5, o.dy + 0.5)
+      ..lineTo(o.dx + 5.5, o.dy + 0.5)
+      ..lineTo(o.dx + 5.5, o.dy + 4.5);
+    canvas.drawPath(shackle, p);
+  }
+
   @override
   bool shouldRepaint(_RingPainter o) =>
+      !listEquals(o.locked, locked) ||
       o.pos != pos ||
       o.limitedIndex != limitedIndex ||
       o.values != values ||

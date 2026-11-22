@@ -3,13 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../core/calibration.dart';
 import '../core/focal.dart';
 import '../data/app_state.dart';
+import '../data/pro_service.dart';
 import '../l10n/l10n.dart';
+import 'pro_sheet.dart';
 import 'theme/fc_icons.dart';
 import 'theme/fc_tokens.dart';
 import 'widgets/fc_controls.dart';
 import 'widgets/ruler_slider.dart';
 
-const kAppVersion = '0.4.0';
+const kAppVersion = '0.5.0';
 
 /// 설정 (스펙 5.5): 섹션 머리, 사각 토글, 드롭다운 시트, 눈금자 슬라이더.
 class SettingsScreen extends StatefulWidget {
@@ -86,7 +88,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               state.hapticsOn,
               state.setHaptics,
             ),
-            _valueRow(tr.shutterSound, tr.shutterSoundSub, tr.alwaysOn),
+            state.shutterEnforced
+                ? _valueRow(
+                    tr.shutterSound,
+                    tr.shutterSoundSubKr,
+                    tr.shutterAlwaysOn,
+                  )
+                : _valueRow(
+                    tr.shutterSound,
+                    tr.shutterSoundSub,
+                    tr.followsSystem,
+                  ),
             _header(tr.secSave),
             _choiceRow<int?>(
               title: tr.resolution,
@@ -103,6 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: (q) => '$q',
               onChanged: state.setJpegQuality,
             ),
+            ..._proSection(),
             _header(tr.secInfo),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -123,6 +136,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  /// Pro: 상태 · Pro 보기 · 구매 복원 (+ 디버그 빌드 전용 강제 열기).
+  List<Widget> _proSection() {
+    final pro = state.pro;
+    return [
+      _header(tr.secPro),
+      if (pro.isPro)
+        _valueRow('Prime Lens Pro', tr.proStatusOwnedSub, 'PRO')
+      else
+        _tapRow(
+          tr.proStatusFree,
+          tr.proStatusFreeSub,
+          () => showProSheet(context, state: state),
+        ),
+      _tapRow(tr.proRestore, tr.proRestoreSub, () async {
+        FcHaptics.light();
+        final r = await pro.restore();
+        if (!mounted) return;
+        FcInfoBand.show(context, switch (r) {
+          RestoreResult.restored => tr.proRestored,
+          RestoreResult.nothingFound => tr.proNothingToRestore,
+          RestoreResult.failed => tr.proRestoreFailed,
+        });
+      }),
+      if (pro.allowDebugOverride)
+        _switchRow(
+          tr.debugPro,
+          tr.debugProSub,
+          pro.debugUnlock,
+          pro.setDebugUnlock,
+        ),
+    ];
   }
 
   Widget _header(String t, {bool first = false}) => Container(

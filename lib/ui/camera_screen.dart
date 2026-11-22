@@ -19,6 +19,7 @@ import '../l10n/l10n.dart';
 import 'editor_screen.dart';
 import 'film_sheet.dart';
 import 'gallery_screen.dart';
+import 'pro_sheet.dart';
 import 'settings_screen.dart';
 import 'theme/fc_icons.dart';
 import 'theme/fc_tokens.dart';
@@ -434,6 +435,10 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   Future<void> _selectFocal(int f) async {
+    if (s.focalLocked(f)) {
+      _openPro(ProReasonLens(f));
+      return;
+    }
     await s.setFocal(f);
     await _applyFocal();
   }
@@ -444,7 +449,9 @@ class _CameraScreenState extends State<CameraScreen>
     final demo = widget.demoPreview != null;
     if (_busy || (!demo && (c == null || !c.value.isInitialized))) return;
     FcHaptics.heavy();
-    if (s.shutterSoundOn) DeviceService.playShutterSound();
+    if (s.shutterSoundOn) {
+      DeviceService.playShutterSound(enforced: s.shutterEnforced);
+    }
     if (MediaQuery.maybeDisableAnimationsOf(context) != true) {
       setState(() => _blackout = true);
       Timer(FcMotion.blackout, () {
@@ -599,8 +606,12 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (_) {}
   }
 
+  void _openPro([ProReason? reason]) =>
+      showProSheet(context, state: s, reason: reason);
+
+  /// 좌우 스와이프·화살표: 지금 쓸 수 있는 필름만 순환 (잠긴 필름에서 시트가 튀어나오지 않게).
   void _cycleFilm(int dir) {
-    final list = s.allPresets;
+    final list = s.usablePresets;
     if (list.isEmpty) return;
     final i = list.indexWhere((p) => p.id == s.selectedId);
     final next = list[((i < 0 ? 0 : i) + dir) % list.length];
@@ -609,6 +620,10 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   void _openEditor([Preset? p]) {
+    if (s.editorLocked) {
+      _openPro(const ProReasonEditor());
+      return;
+    }
     Navigator.of(context).push(
       FcPageRoute(
         builder: (_) => EditorScreen(state: s, initial: p ?? s.selected),
@@ -625,7 +640,13 @@ class _CameraScreenState extends State<CameraScreen>
   );
 
   void _openSheet() {
-    showFilmSheet(context, state: s, onEdit: _openEditor, onNew: _newFilter);
+    showFilmSheet(
+      context,
+      state: s,
+      onEdit: _openEditor,
+      onNew: _newFilter,
+      onLocked: (p) => _openPro(ProReasonFilm(p)),
+    );
   }
 
   bool _onKey(KeyEvent e) {
@@ -719,6 +740,11 @@ class _CameraScreenState extends State<CameraScreen>
                           ? s.focal
                           : null,
                       onChanged: _selectFocal,
+                      lockedValues: {
+                        for (final v in kFocalLengths)
+                          if (s.focalLocked(v)) v,
+                      },
+                      onLocked: (v) => _openPro(ProReasonLens(v)),
                     ),
                   ),
                   FilmPlate(

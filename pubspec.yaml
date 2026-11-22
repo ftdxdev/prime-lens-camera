@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.4.0+5
+version: 0.5.0+6
 
 environment:
   sdk: ^3.14.0
@@ -45,6 +45,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
+  in_app_purchase: ^3.3.1
+  in_app_purchase_android: ^0.5.5
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -66,6 +68,7 @@ flutter:
     - assets/fonts/OFL-IBMPlexSansKR.txt
     - assets/fonts/OFL-IBMPlexMono.txt
     - assets/sounds/shutter.wav
+    - assets/sounds/shutter_kr.wav
     # 필름 선택 샘플 (CC0, tool/render_samples.sh 로 생성)
     - assets/samples/
 

@@ -555,10 +555,16 @@ class LKo extends L {
   String get shutterSound => '셔터음';
 
   @override
-  String get shutterSoundSub => '부드러운 기계식 셔터음 · 국내 촬영음 권고에 따라 끌 수 없어요';
+  String get shutterSoundSub => '부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요';
 
   @override
-  String get alwaysOn => '항상 켬';
+  String get followsSystem => '시스템 설정';
+
+  @override
+  String get shutterSoundSubKr => '한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요';
+
+  @override
+  String get shutterAlwaysOn => '항상 켬';
 
   @override
   String get secSave => '저장';
@@ -567,7 +573,7 @@ class LKo extends L {
   String get resolution => '저장 해상도';
 
   @override
-  String get resolutionSub => '원본은 현상에 몇 초 더 걸려요';
+  String get resolutionSub => '원본은 현상이 느리고 메모리를 더 써요';
 
   @override
   String get resOriginal => '원본';
@@ -579,6 +585,128 @@ class LKo extends L {
 
   @override
   String get jpegQuality => 'JPEG 품질';
+
+  @override
+  String get proTitle => 'Prime Lens Pro';
+
+  @override
+  String get proLead => '한 번 사면 모든 렌즈와 필름을 계속 써요.';
+
+  @override
+  String proReasonLens(String alias, int n) {
+    return '${n}mm $alias · Pro 렌즈';
+  }
+
+  @override
+  String proReasonFilm(String name) {
+    return '$name · Pro 필름';
+  }
+
+  @override
+  String get proReasonEditor => '필터 편집기 · Pro 기능';
+
+  @override
+  String get proRowLenses => '렌즈';
+
+  @override
+  String get proRowFilms => '필름';
+
+  @override
+  String proRowFilmsValue(int a, int n) {
+    return '$n종 추가 · 전부 $a종';
+  }
+
+  @override
+  String get proRowEditor => '편집기';
+
+  @override
+  String get proRowEditorValue => '필터 편집 · 내 필터 저장';
+
+  @override
+  String get proRowTerms => '결제';
+
+  @override
+  String get proRowTermsValue => '1회 구매 · 구독·광고 없음';
+
+  @override
+  String proBuy(String price) {
+    return '$price 구매';
+  }
+
+  @override
+  String get proBuyNoPrice => '구매';
+
+  @override
+  String get proPurchasing => '결제 진행 중…';
+
+  @override
+  String get proLoading => '스토어 확인 중…';
+
+  @override
+  String get proPending => '결제 대기 중이에요. 완료되면 자동으로 열려요.';
+
+  @override
+  String get proUnavailable => '지금은 스토어에 연결할 수 없어요. 무료 기능은 그대로 쓸 수 있어요.';
+
+  @override
+  String get proError => '결제를 마치지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get proRestore => '구매 복원';
+
+  @override
+  String get proRestoreSub => '이전에 산 Pro를 다시 불러와요';
+
+  @override
+  String get proRestored => 'Pro를 복원했어요';
+
+  @override
+  String get proNothingToRestore => '이 계정에서 구매 내역을 찾지 못했어요';
+
+  @override
+  String get proRestoreFailed => '복원하지 못했어요. 스토어 연결을 확인해 주세요.';
+
+  @override
+  String get proNote =>
+      '결제는 Google Play·App Store가 처리해요. 같은 계정이면 다른 기기에서도 복원돼요.';
+
+  @override
+  String get proOwned => 'Pro 사용 중 · 고마워요';
+
+  @override
+  String get proUnlockedNow => '모든 렌즈와 필름이 열렸어요';
+
+  @override
+  String get proNotNow => '나중에';
+
+  @override
+  String proLockedSem(String name) {
+    return '$name, 잠김, Pro';
+  }
+
+  @override
+  String get proLockedHint => '두 번 탭하여 Pro 안내 보기';
+
+  @override
+  String get secPro => 'Pro';
+
+  @override
+  String get proStatusFree => '무료 버전';
+
+  @override
+  String get proStatusFreeSub => '35mm와 필름 4종 · Pro는 1회 구매';
+
+  @override
+  String get proStatusOwnedSub => '모든 렌즈·필름·편집기';
+
+  @override
+  String get proSeeMore => 'Pro 보기';
+
+  @override
+  String get debugPro => '[디버그] Pro 강제 열기';
+
+  @override
+  String get debugProSub => '디버그 빌드에만 보여요 · 테스트용';
 
   @override
   String get secInfo => '정보';

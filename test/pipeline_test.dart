@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -126,5 +127,105 @@ void main() {
         expect(t.contains(b), isFalse, reason: '${p.id}: $b');
       }
     }
+  });
+
+  group('메모리 안전장치', () {
+    test('디코드 배율: 저장 목표보다 작아지지 않는 한 최대로 축소', () {
+      // 50MP → 긴 변 4096: 1/2 디코드(4080px, 2% 이내)면 충분
+      expect(
+        chooseDecodeScale(width: 8160, height: 6120, maxLongEdge: 4096),
+        2,
+      );
+      // 12MP → 4096: 이미 작으므로 그대로
+      expect(
+        chooseDecodeScale(width: 4000, height: 3000, maxLongEdge: 4096),
+        1,
+      );
+      // 크롭 2배면 가운데를 원본 해상도로 써야 하므로 축소하지 않음
+      expect(
+        chooseDecodeScale(
+          width: 8160,
+          height: 6120,
+          cropFactor: 2,
+          maxLongEdge: 4096,
+        ),
+        1,
+      );
+      // 원본 저장: 50MP 는 예산 안 → 1, 200MP 는 예산 초과 → 1/2
+      expect(chooseDecodeScale(width: 8160, height: 6120), 1);
+      expect(chooseDecodeScale(width: 16320, height: 12240), 2);
+      // 예산은 원본 저장이어도 반드시 지킨다
+      for (final (w, h) in [(16320, 12240), (12000, 9000), (24000, 18000)]) {
+        final sc = chooseDecodeScale(width: w, height: h);
+        expect(
+          ((w + sc - 1) ~/ sc) * ((h + sc - 1) ~/ sc),
+          lessThanOrEqualTo(kMaxDecodePixels),
+        );
+      }
+    });
+
+    Uint8List rotatedJpeg() {
+      // 저장은 가로 800×600, EXIF 방향 6(90° 회전) → 보이는 모양은 세로 600×800
+      final im = generateSampleImage(width: 800, height: 600);
+      im.exif.imageIfd.orientation = 6;
+      return Uint8List.fromList(img.encodeJpg(im, quality: 90));
+    }
+
+    test('축소 디코드 + 리사이즈 뒤 방향 보정: 세로 150×200, 방향 태그 제거', () {
+      final out = processJpeg(
+        rotatedJpeg(),
+        const ProcessOptions(params: FilmParams(), maxLongEdge: 200),
+      );
+      final d = img.decodeJpg(out)!;
+      expect((d.width, d.height), (150, 200));
+      expect(d.exif.imageIfd.hasOrientation, isFalse);
+    });
+
+    test('원본 저장이어도 디코드 예산을 넘지 않는다', () {
+      final out = processJpeg(
+        rotatedJpeg(),
+        const ProcessOptions(params: FilmParams(), maxDecodePixels: 10000),
+      );
+      final d = img.decodeJpg(out)!;
+      expect(d.width * d.height, lessThanOrEqualTo(10000));
+      expect(d.height, greaterThan(d.width)); // 방향 보정 유지
+    });
+
+    test('기본 옵션(4096)과 같은 결과: 작은 사진은 크기 그대로', () {
+      final out = processJpeg(
+        rotatedJpeg(),
+        const ProcessOptions(params: FilmParams(), maxLongEdge: 4096),
+      );
+      final d = img.decodeJpg(out)!;
+      expect((d.width, d.height), (600, 800));
+    });
+
+    test('현상 큐: 한 번에 하나씩, 순서대로', () async {
+      final q = SerialQueue();
+      final log = <String>[];
+      var running = 0, maxRunning = 0;
+      Future<int> job(int i) async {
+        running++;
+        maxRunning = math.max(maxRunning, running);
+        log.add('start$i');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        log.add('end$i');
+        running--;
+        return i;
+      }
+
+      final fs = [for (var i = 0; i < 3; i++) q.run(() => job(i))];
+      expect(q.pending, 3);
+      expect(await Future.wait(fs), [0, 1, 2]);
+      expect(maxRunning, 1);
+      expect(log, ['start0', 'end0', 'start1', 'end1', 'start2', 'end2']);
+      expect(q.pending, 0);
+      // 실패한 작업이 큐를 막지 않는다
+      await expectLater(
+        q.run(() async => throw StateError('x')),
+        throwsStateError,
+      );
+      expect(await q.run(() async => 7), 7);
+    });
   });
 }

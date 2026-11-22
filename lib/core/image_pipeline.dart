@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -6,6 +7,13 @@ import 'package:image/image.dart' as img;
 
 import 'color_matrix.dart';
 import 'film_params.dart';
+
+/// 현상 한 장이 한 번에 디코드할 수 있는 최대 픽셀 수 (메모리 예산).
+/// RGB 8bit 기준 약 156MB. 50MP 센서 원본은 그대로, 108·200MP 는 디코드 단계에서 1/2·1/4 로 줄인다.
+const int kMaxDecodePixels = 52000000;
+
+/// 디코드 축소 배율을 고를 때 허용하는 목표 대비 부족분 (4080px 도 '4096' 으로 본다).
+const double kDecodeScaleSlack = 0.98;
 
 /// 촬영 후 처리 옵션.
 class ProcessOptions {
@@ -20,7 +28,11 @@ class ProcessOptions {
 
   /// EXIF FocalLengthIn35mmFilm (mm).
   final int? focal35;
+
+  /// 디코드 메모리 예산 (픽셀). 테스트에서 작게 줄여 확인.
+  final int maxDecodePixels;
   const ProcessOptions({
+    this.maxDecodePixels = kMaxDecodePixels,
     required this.params,
     this.cropFactor = 1,
     this.maxLongEdge,
@@ -301,17 +313,88 @@ img.Image limitLongEdge(img.Image im, int? maxLongEdge) {
   );
 }
 
-/// 전체 파이프라인: 디코드 → 방향 보정 → 크롭 → 리사이즈 → 필름 룩 → JPEG.
+/// JPEG 디코드 축소 배율(1·2·4·8) 선택.
+/// - 저장 목표(크롭 후 긴 변 [maxLongEdge])보다 작아지지 않는 한 가장 크게 줄여 디코드한다
+///   (DCT 단계 축소라 빠르고 메모리가 배율²만큼 준다).
+/// - 원본 저장([maxLongEdge] null)이어도 [maxDecodePixels] 를 넘으면 넘지 않을 때까지 줄인다.
+int chooseDecodeScale({
+  required int width,
+  required int height,
+  double cropFactor = 1,
+  int? maxLongEdge,
+  int maxDecodePixels = kMaxDecodePixels,
+}) {
+  var scale = 1;
+  final long = math.max(width, height) / math.max(1.0, cropFactor);
+  if (maxLongEdge != null) {
+    for (final s in const [2, 4, 8]) {
+      if (long / s >= maxLongEdge * kDecodeScaleSlack) {
+        scale = s;
+      } else {
+        break;
+      }
+    }
+  }
+  int px(int s) => ((width + s - 1) ~/ s) * ((height + s - 1) ~/ s);
+  while (scale < 8 && maxDecodePixels > 0 && px(scale) > maxDecodePixels) {
+    scale *= 2;
+  }
+  return scale;
+}
+
+/// 헤더만 읽어 크기 확인 (픽셀 디코드 없음). 모르면 null.
+(int, int)? probeImageSize(Uint8List bytes) {
+  try {
+    final info = img.findDecoderForData(bytes)?.startDecode(bytes);
+    if (info == null || info.width <= 0 || info.height <= 0) return null;
+    return (info.width, info.height);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 메모리 예산 안에서 디코드: JPEG 은 [chooseDecodeScale] 배율로 축소 디코드.
+img.Image decodeWithinBudget(Uint8List bytes, ProcessOptions o) {
+  final size = probeImageSize(bytes);
+  final isJpeg = bytes.length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+  if (size != null && isJpeg) {
+    final scale = chooseDecodeScale(
+      width: size.$1,
+      height: size.$2,
+      cropFactor: o.cropFactor,
+      maxLongEdge: o.maxLongEdge,
+      maxDecodePixels: o.maxDecodePixels,
+    );
+    final im = img.JpegDecoder(scale: scale, maxPixels: 0).decode(bytes);
+    if (im == null) throw const FormatException('이미지를 읽을 수 없어요');
+    return im;
+  }
+  if (size != null &&
+      o.maxDecodePixels > 0 &&
+      size.$1 * size.$2 > o.maxDecodePixels * 4) {
+    // JPEG 이 아닌데 지나치게 큼 (축소 디코드 불가) → 앱이 죽기 전에 거절
+    throw StateError('image too large: ${size.$1}x${size.$2}');
+  }
+  final im = img.decodeImage(bytes);
+  if (im == null) throw const FormatException('이미지를 읽을 수 없어요');
+  return im;
+}
+
+/// 전체 파이프라인: (축소) 디코드 → 크롭 → 리사이즈 → 방향 보정 → 필름 룩 → JPEG.
+/// 방향 보정(회전 복사)을 줄인 뒤에 해서 큰 사본이 생기지 않게 한다.
 /// 아이솔레이트에서 호출하도록 설계 (순수 Dart).
 Uint8List processJpeg(Uint8List bytes, ProcessOptions o) {
-  var im = img.decodeImage(bytes);
-  if (im == null) throw const FormatException('이미지를 읽을 수 없어요');
+  var im = decodeWithinBudget(bytes, o);
   final srcExif = img.ExifData.from(im.exif);
-  if (im.exif.imageIfd.hasOrientation && im.exif.imageIfd.orientation != 1) {
-    im = img.bakeOrientation(im);
-  }
+  final orientation = im.exif.imageIfd.hasOrientation
+      ? im.exif.imageIfd.orientation ?? 1
+      : 1;
   im = centerCrop(im, o.cropFactor);
   im = limitLongEdge(im, o.maxLongEdge);
+  if (orientation != 1) {
+    im.exif = img.ExifData.from(srcExif);
+    im = img.bakeOrientation(im);
+  }
   im = applyFilm(im, o.params, seed: o.seed);
   im.exif = buildExif(srcExif, o, im.width, im.height);
   return img.encodeJpg(im, quality: o.jpegQuality);
@@ -376,8 +459,39 @@ img.Image generateSampleImage({int width = 720, int height = 540}) {
 // 주의: 위젯 State 의 async 메서드 안에서 Isolate.run 클로저를 만들면 `this`(전송 불가)가
 // 캡처될 수 있으므로, 인자만 캡처하는 최상위 함수로 감싼다.
 
+/// 작업을 한 번에 하나씩 실행 (연사해도 큰 디코드가 동시에 겹치지 않게).
+class SerialQueue {
+  Future<void> _tail = Future<void>.value();
+  int _pending = 0;
+
+  /// 대기·실행 중인 작업 수.
+  int get pending => _pending;
+
+  Future<T> run<T>(Future<T> Function() job) {
+    _pending++;
+    final c = Completer<T>();
+    _tail = _tail.then((_) async {
+      try {
+        c.complete(await job());
+      } catch (e, st) {
+        c.completeError(e, st);
+      } finally {
+        _pending--;
+      }
+    });
+    return c.future;
+  }
+}
+
+/// 촬영본 현상 큐 (앱 전체 1개).
+final SerialQueue developQueue = SerialQueue();
+
+/// 현상: 큐에서 차례로, 원본 바이트는 복사 없이(TransferableTypedData) 아이솔레이트로 넘긴다.
 Future<Uint8List> processJpegInIsolate(Uint8List bytes, ProcessOptions o) =>
-    Isolate.run(() => processJpeg(bytes, o));
+    developQueue.run(() {
+      final t = TransferableTypedData.fromList([bytes]);
+      return Isolate.run(() => processJpeg(t.materialize().asUint8List(), o));
+    });
 
 Future<Uint8List> processPreviewInIsolate(
   Uint8List rgba,

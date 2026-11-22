@@ -22,20 +22,51 @@ import UIKit
 /// Prime Lens Camera 네이티브 채널 (iOS): 기기 식별자(iPhone19,2 등)와 렌즈별 가로 화각을 Dart 로 넘긴다.
 /// 35mm 환산은 Dart(lib/core/calibration.dart, equivalentFromHorizontalFov)에서 계산한다.
 /// 주의: 이 파일은 리눅스 박스에서 빌드/검증하지 못했다 (Xcode 필요).
+
+/// 셔터음.
+/// - 한국 밖: shutter.wav, 오디오 세션 `.ambient` → 무음 스위치·음량을 따른다.
+/// - 한국(enforced): shutter_kr.wav(+8dB), 세션 `.playback` → 무음 스위치를 무시한다 (TTA 표준).
+///   iOS 는 앱이 미디어 음량을 정할 수 없어 크기는 사용자의 음량 버튼 설정을 따른다 (한계, WORKLOG).
+///   `.mixWithOthers` 로 다른 앱의 음악은 끊지 않는다.
 enum PrimeLensShutter {
-  static var player: AVAudioPlayer? = {
-    let key = FlutterDartProject.lookupKey(forAsset: "assets/sounds/shutter.wav")
+  /// nil = 아직 세션 카테고리를 정하지 않음 (첫 재생·prepare 때 설정).
+  static var enforced: Bool?
+
+  static func makePlayer(_ asset: String) -> AVAudioPlayer? {
+    let key = FlutterDartProject.lookupKey(forAsset: asset)
     guard let path = Bundle.main.path(forResource: key, ofType: nil) else { return nil }
-    try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
     let p = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
     p?.prepareToPlay()
     return p
-  }()
+  }
 
-  static func play() -> Bool {
-    guard let p = player else { return false }
+  static var player: AVAudioPlayer? = makePlayer("assets/sounds/shutter.wav")
+  static var krPlayer: AVAudioPlayer? = makePlayer("assets/sounds/shutter_kr.wav")
+
+  static func setEnforced(_ on: Bool) {
+    enforced = on
+    let category: AVAudioSession.Category = on ? .playback : .ambient
+    try? AVAudioSession.sharedInstance().setCategory(category, options: [.mixWithOthers])
+  }
+
+  static func play(enforced requested: Bool) -> Bool {
+    if requested != enforced { setEnforced(requested) }
+    guard let p = (requested ? krPlayer : player) else { return false }
     p.currentTime = 0
     return p.play()
+  }
+
+  static func regionHints() -> [String: Any] {
+    // iOS 16+ 는 CTCarrier 가 폐기되어 SIM/망 국가를 알 수 없다 → 시간대·지역 설정만 넘긴다.
+    var region: String?
+    if #available(iOS 16, *) {
+      region = Locale.current.region?.identifier
+    } else {
+      region = Locale.current.regionCode
+    }
+    var m: [String: Any] = ["timeZone": TimeZone.current.identifier]
+    if let r = region { m["localeRegion"] = r }
+    return m
   }
 }
 
@@ -54,8 +85,15 @@ enum PrimeLensDeviceChannel {
           "system": UIDevice.current.systemVersion,
         ])
       case "playShutterSound":
-        // 앱에 넣은 부드러운 합성 셔터음 (시스템 셔터음 1108 보다 작게). ambient = 무음 스위치 따름
-        result(PrimeLensShutter.play())
+        // 한국 밖: 부드러운 합성 셔터음, ambient(무음 스위치 따름). 한국: playback(무음 스위치 무시)
+        let args = call.arguments as? [String: Any]
+        result(PrimeLensShutter.play(enforced: (args?["enforced"] as? Bool) ?? false))
+      case "prepareShutter":
+        let args = call.arguments as? [String: Any]
+        PrimeLensShutter.setEnforced((args?["enforced"] as? Bool) ?? false)
+        result(nil)
+      case "getRegionHints":
+        result(PrimeLensShutter.regionHints())
       case "getCameraCharacteristics":
         result(readCameras())
       default:

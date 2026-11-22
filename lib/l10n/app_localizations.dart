@@ -181,8 +181,16 @@ abstract class L {
   /// **'내'**
   String get mineTag;
 
+  /// No description provided for @cropMode.
+  ///
+  /// In ko, this message translates to:
+  /// **'크롭 촬영'**
   String get cropMode;
 
+  /// No description provided for @editThisFilm.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 필름 편집'**
   String get editThisFilm;
 
   /// No description provided for @alias24.
@@ -1094,14 +1102,26 @@ abstract class L {
   /// No description provided for @shutterSoundSub.
   ///
   /// In ko, this message translates to:
-  /// **'부드러운 기계식 셔터음 · 국내 촬영음 권고에 따라 끌 수 없어요'**
+  /// **'부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요'**
   String get shutterSoundSub;
 
-  /// No description provided for @alwaysOn.
+  /// No description provided for @followsSystem.
+  ///
+  /// In ko, this message translates to:
+  /// **'시스템 설정'**
+  String get followsSystem;
+
+  /// No description provided for @shutterSoundSubKr.
+  ///
+  /// In ko, this message translates to:
+  /// **'한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요'**
+  String get shutterSoundSubKr;
+
+  /// No description provided for @shutterAlwaysOn.
   ///
   /// In ko, this message translates to:
   /// **'항상 켬'**
-  String get alwaysOn;
+  String get shutterAlwaysOn;
 
   /// No description provided for @secSave.
   ///
@@ -1118,7 +1138,7 @@ abstract class L {
   /// No description provided for @resolutionSub.
   ///
   /// In ko, this message translates to:
-  /// **'원본은 현상에 몇 초 더 걸려요'**
+  /// **'원본은 현상이 느리고 메모리를 더 써요'**
   String get resolutionSub;
 
   /// No description provided for @resOriginal.
@@ -1138,6 +1158,228 @@ abstract class L {
   /// In ko, this message translates to:
   /// **'JPEG 품질'**
   String get jpegQuality;
+
+  /// No description provided for @proTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'Prime Lens Pro'**
+  String get proTitle;
+
+  /// No description provided for @proLead.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번 사면 모든 렌즈와 필름을 계속 써요.'**
+  String get proLead;
+
+  /// No description provided for @proReasonLens.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}mm {alias} · Pro 렌즈'**
+  String proReasonLens(String alias, int n);
+
+  /// No description provided for @proReasonFilm.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} · Pro 필름'**
+  String proReasonFilm(String name);
+
+  /// No description provided for @proReasonEditor.
+  ///
+  /// In ko, this message translates to:
+  /// **'필터 편집기 · Pro 기능'**
+  String get proReasonEditor;
+
+  /// No description provided for @proRowLenses.
+  ///
+  /// In ko, this message translates to:
+  /// **'렌즈'**
+  String get proRowLenses;
+
+  /// No description provided for @proRowFilms.
+  ///
+  /// In ko, this message translates to:
+  /// **'필름'**
+  String get proRowFilms;
+
+  /// No description provided for @proRowFilmsValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}종 추가 · 전부 {a}종'**
+  String proRowFilmsValue(int a, int n);
+
+  /// No description provided for @proRowEditor.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집기'**
+  String get proRowEditor;
+
+  /// No description provided for @proRowEditorValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'필터 편집 · 내 필터 저장'**
+  String get proRowEditorValue;
+
+  /// No description provided for @proRowTerms.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제'**
+  String get proRowTerms;
+
+  /// No description provided for @proRowTermsValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'1회 구매 · 구독·광고 없음'**
+  String get proRowTermsValue;
+
+  /// No description provided for @proBuy.
+  ///
+  /// In ko, this message translates to:
+  /// **'{price} 구매'**
+  String proBuy(String price);
+
+  /// No description provided for @proBuyNoPrice.
+  ///
+  /// In ko, this message translates to:
+  /// **'구매'**
+  String get proBuyNoPrice;
+
+  /// No description provided for @proPurchasing.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 진행 중…'**
+  String get proPurchasing;
+
+  /// No description provided for @proLoading.
+  ///
+  /// In ko, this message translates to:
+  /// **'스토어 확인 중…'**
+  String get proLoading;
+
+  /// No description provided for @proPending.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 대기 중이에요. 완료되면 자동으로 열려요.'**
+  String get proPending;
+
+  /// No description provided for @proUnavailable.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금은 스토어에 연결할 수 없어요. 무료 기능은 그대로 쓸 수 있어요.'**
+  String get proUnavailable;
+
+  /// No description provided for @proError.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제를 마치지 못했어요. 다시 시도해 주세요.'**
+  String get proError;
+
+  /// No description provided for @proRestore.
+  ///
+  /// In ko, this message translates to:
+  /// **'구매 복원'**
+  String get proRestore;
+
+  /// No description provided for @proRestoreSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전에 산 Pro를 다시 불러와요'**
+  String get proRestoreSub;
+
+  /// No description provided for @proRestored.
+  ///
+  /// In ko, this message translates to:
+  /// **'Pro를 복원했어요'**
+  String get proRestored;
+
+  /// No description provided for @proNothingToRestore.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 계정에서 구매 내역을 찾지 못했어요'**
+  String get proNothingToRestore;
+
+  /// No description provided for @proRestoreFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'복원하지 못했어요. 스토어 연결을 확인해 주세요.'**
+  String get proRestoreFailed;
+
+  /// No description provided for @proNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제는 Google Play·App Store가 처리해요. 같은 계정이면 다른 기기에서도 복원돼요.'**
+  String get proNote;
+
+  /// No description provided for @proOwned.
+  ///
+  /// In ko, this message translates to:
+  /// **'Pro 사용 중 · 고마워요'**
+  String get proOwned;
+
+  /// No description provided for @proUnlockedNow.
+  ///
+  /// In ko, this message translates to:
+  /// **'모든 렌즈와 필름이 열렸어요'**
+  String get proUnlockedNow;
+
+  /// No description provided for @proNotNow.
+  ///
+  /// In ko, this message translates to:
+  /// **'나중에'**
+  String get proNotNow;
+
+  /// No description provided for @proLockedSem.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}, 잠김, Pro'**
+  String proLockedSem(String name);
+
+  /// No description provided for @proLockedHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 번 탭하여 Pro 안내 보기'**
+  String get proLockedHint;
+
+  /// No description provided for @secPro.
+  ///
+  /// In ko, this message translates to:
+  /// **'Pro'**
+  String get secPro;
+
+  /// No description provided for @proStatusFree.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 버전'**
+  String get proStatusFree;
+
+  /// No description provided for @proStatusFreeSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'35mm와 필름 4종 · Pro는 1회 구매'**
+  String get proStatusFreeSub;
+
+  /// No description provided for @proStatusOwnedSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'모든 렌즈·필름·편집기'**
+  String get proStatusOwnedSub;
+
+  /// No description provided for @proSeeMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'Pro 보기'**
+  String get proSeeMore;
+
+  /// No description provided for @debugPro.
+  ///
+  /// In ko, this message translates to:
+  /// **'[디버그] Pro 강제 열기'**
+  String get debugPro;
+
+  /// No description provided for @debugProSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'디버그 빌드에만 보여요 · 테스트용'**
+  String get debugProSub;
 
   /// No description provided for @secInfo.
   ///
