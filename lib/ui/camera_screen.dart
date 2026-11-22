@@ -449,7 +449,9 @@ class _CameraScreenState extends State<CameraScreen>
     final demo = widget.demoPreview != null;
     if (_busy || (!demo && (c == null || !c.value.isInitialized))) return;
     FcHaptics.heavy();
-    if (s.shutterSoundOn) DeviceService.playShutterSound();
+    if (s.shutterSoundOn) {
+      DeviceService.playShutterSound(enforced: s.shutterEnforced);
+    }
     if (MediaQuery.maybeDisableAnimationsOf(context) != true) {
       setState(() => _blackout = true);
       Timer(FcMotion.blackout, () {

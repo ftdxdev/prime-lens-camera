@@ -565,6 +565,13 @@ class LEn extends L {
   String get followsSystem => 'System';
 
   @override
+  String get shutterSoundSubKr =>
+      'Korea (TTA standard): plays even in silent/vibrate mode';
+
+  @override
+  String get shutterAlwaysOn => 'Always on';
+
+  @override
   String get secSave => 'Saving';
 
   @override

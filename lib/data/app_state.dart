@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/calibration.dart';
 import '../core/focal.dart';
 import '../core/pro.dart';
+import '../core/shutter_policy.dart';
 import 'device_service.dart';
 import '../core/presets.dart';
 import 'pro_service.dart';
@@ -116,10 +117,32 @@ class AppState extends ChangeNotifier {
   /// 볼륨 키 셔터 (기본 켬).
   bool volumeKeyShutter = true;
 
-  /// 앱 설정에서 셔터음을 끄는 옵션은 없다. 다만 안드로이드는 시스템 효과음
-  /// (USAGE_ASSISTANCE_SONIFICATION) 스트림으로 재생하므로 시스템 음량·무음·진동 모드를 따른다.
-  /// 국내(TTA 권고) 강제 촬영음 정책은 CEO 결정 사항 — WORKLOG '정책' 참고.
+  /// 앱 설정에서 셔터음을 끄는 옵션은 없다.
+  /// - 한국 밖: 시스템 효과음 스트림 → 시스템 음량·무음·진동 모드를 따른다.
+  /// - 한국: TTA 표준(TTAK.KO-06.0063/R2)에 맞춰 무음·진동 모드에서도 낸다 (대표님 결정 2026-11-22).
+  /// 지역 판단은 lib/core/shutter_policy.dart.
   bool get shutterSoundOn => true;
+
+  /// 셔터음 지역. 시작할 때는 기기 언어 설정으로 추정하고, 네이티브 단서가 오면 [setShutterRegion] 으로 바뀐다.
+  ShutterRegion shutterRegion = ShutterRegion.unknown;
+
+  ShutterSoundMode get shutterSoundMode => shutterRegion.mode;
+  bool get shutterEnforced => shutterSoundMode == ShutterSoundMode.enforced;
+
+  void setShutterRegion(ShutterRegion r) {
+    if (r.country == shutterRegion.country &&
+        r.source == shutterRegion.source) {
+      return;
+    }
+    shutterRegion = r;
+    notifyListeners();
+  }
+
+  /// 네이티브 단서로 지역을 다시 판단한다. 단서가 하나도 없으면 지금 추정을 유지.
+  Future<void> refreshShutterRegion(Future<RegionHints> Function() load) async {
+    final r = resolveShutterRegion(await load());
+    if (r.source != RegionSource.unknown) setShutterRegion(r);
+  }
 
   int _shotsToday = 0;
   String _shotsDate = '';

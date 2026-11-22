@@ -561,6 +561,12 @@ class LKo extends L {
   String get followsSystem => '시스템 설정';
 
   @override
+  String get shutterSoundSubKr => '한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요';
+
+  @override
+  String get shutterAlwaysOn => '항상 켬';
+
+  @override
   String get secSave => '저장';
 
   @override

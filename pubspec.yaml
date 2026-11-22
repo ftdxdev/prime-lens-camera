@@ -68,6 +68,7 @@ flutter:
     - assets/fonts/OFL-IBMPlexSansKR.txt
     - assets/fonts/OFL-IBMPlexMono.txt
     - assets/sounds/shutter.wav
+    - assets/sounds/shutter_kr.wav
     # 필름 선택 샘플 (CC0, tool/render_samples.sh 로 생성)
     - assets/samples/
 

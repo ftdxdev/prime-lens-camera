@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/calibration.dart';
+import '../core/shutter_policy.dart';
 
 /// 기기 정보·카메라 특성을 네이티브(Kotlin/Swift)에서 읽어 보정값을 만든다.
 class DeviceService {
@@ -67,13 +68,34 @@ class DeviceService {
     );
   }
 
-  /// 시스템 셔터음 (안드로이드 MediaActionSound / iOS 시스템 사운드). 실패해도 조용히 넘어간다.
-  static Future<void> playShutterSound() async {
+  /// 앱 셔터음. [enforced] 면 한국 기준(무음·진동 모드에서도 표준 크기)으로 낸다.
+  /// 실패해도 조용히 넘어간다.
+  static Future<void> playShutterSound({bool enforced = false}) async {
     try {
-      await _ch.invokeMethod<bool>('playShutterSound');
+      await _ch.invokeMethod<bool>('playShutterSound', {'enforced': enforced});
     } catch (e) {
       debugPrint('playShutterSound failed: $e');
     }
+  }
+
+  /// 한국용 셔터음을 미리 로드하고(안드로이드) 오디오 세션을 맞춘다(iOS).
+  static Future<void> prepareShutter({required bool enforced}) async {
+    try {
+      await _ch.invokeMethod<void>('prepareShutter', {'enforced': enforced});
+    } catch (e) {
+      debugPrint('prepareShutter failed: $e');
+    }
+  }
+
+  /// 셔터음 지역 판단용 단서 (SIM·망 국가, 시간대, 지역 설정). 실패하면 빈 단서.
+  static Future<RegionHints> regionHints() async {
+    try {
+      final m = await _ch.invokeMapMethod<String, dynamic>('getRegionHints');
+      if (m != null) return RegionHints.fromMap(m);
+    } catch (e) {
+      debugPrint('getRegionHints failed: $e');
+    }
+    return const RegionHints();
   }
 
   static String _platform() {

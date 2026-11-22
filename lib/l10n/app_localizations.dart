@@ -1111,6 +1111,18 @@ abstract class L {
   /// **'시스템 설정'**
   String get followsSystem;
 
+  /// No description provided for @shutterSoundSubKr.
+  ///
+  /// In ko, this message translates to:
+  /// **'한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요'**
+  String get shutterSoundSubKr;
+
+  /// No description provided for @shutterAlwaysOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'항상 켬'**
+  String get shutterAlwaysOn;
+
   /// No description provided for @secSave.
   ///
   /// In ko, this message translates to:

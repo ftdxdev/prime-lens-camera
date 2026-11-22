@@ -169,6 +169,8 @@
   "shutterSound": "Shutter sound",
   "shutterSoundSub": "Soft mechanical click · follows system volume and silent/vibrate mode",
   "followsSystem": "System",
+  "shutterSoundSubKr": "Korea (TTA standard): plays even in silent/vibrate mode",
+  "shutterAlwaysOn": "Always on",
   "secSave": "Saving",
   "resolution": "Resolution",
   "resolutionSub": "Full size develops slower and uses more memory",

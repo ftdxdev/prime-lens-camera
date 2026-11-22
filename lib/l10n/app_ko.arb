@@ -338,6 +338,8 @@
   "shutterSound": "셔터음",
   "shutterSoundSub": "부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요",
   "followsSystem": "시스템 설정",
+  "shutterSoundSubKr": "한국 기준(TTA 표준)이라 무음·진동 모드에서도 셔터음이 나요",
+  "shutterAlwaysOn": "항상 켬",
   "secSave": "저장",
   "resolution": "저장 해상도",
   "resolutionSub": "원본은 현상이 느리고 메모리를 더 써요",
