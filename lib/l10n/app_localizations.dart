@@ -1126,7 +1126,7 @@ abstract class L {
   /// No description provided for @resolutionSub.
   ///
   /// In ko, this message translates to:
-  /// **'기본 긴 변 4096 · 원본은 현상이 느리고 메모리를 더 써요'**
+  /// **'원본은 현상이 느리고 메모리를 더 써요'**
   String get resolutionSub;
 
   /// No description provided for @resOriginal.

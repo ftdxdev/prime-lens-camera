@@ -114,7 +114,7 @@ S = {
  'shutterSound': ('셔터음', 'Shutter sound'),
  'shutterSoundSub': ('부드러운 기계식 셔터음 · 시스템 음량과 무음·진동 모드를 따라요', 'Soft mechanical click · follows system volume and silent/vibrate mode'),
  'followsSystem': ('시스템 설정', 'System'),
- 'secSave': ('저장', 'Saving'), 'resolution': ('저장 해상도', 'Resolution'), 'resolutionSub': ('기본 긴 변 4096 · 원본은 현상이 느리고 메모리를 더 써요', 'Default long edge 4096 · Full size develops slower and uses more memory'),
+ 'secSave': ('저장', 'Saving'), 'resolution': ('저장 해상도', 'Resolution'), 'resolutionSub': ('원본은 현상이 느리고 메모리를 더 써요', 'Full size develops slower and uses more memory'),
  'resOriginal': ('원본', 'Full size'), 'resLongEdge': ('긴 변 {n}', 'Long edge {n}'), 'jpegQuality': ('JPEG 품질', 'JPEG quality'),
  # Pro (1회 구매)
  'proTitle': ('Prime Lens Pro', 'Prime Lens Pro'),

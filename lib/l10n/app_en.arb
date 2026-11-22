@@ -171,7 +171,7 @@
   "followsSystem": "System",
   "secSave": "Saving",
   "resolution": "Resolution",
-  "resolutionSub": "Default long edge 4096 · Full size develops slower and uses more memory",
+  "resolutionSub": "Full size develops slower and uses more memory",
   "resOriginal": "Full size",
   "resLongEdge": "Long edge {n}",
   "jpegQuality": "JPEG quality",

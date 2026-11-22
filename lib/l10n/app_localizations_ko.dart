@@ -567,7 +567,7 @@ class LKo extends L {
   String get resolution => '저장 해상도';
 
   @override
-  String get resolutionSub => '기본 긴 변 4096 · 원본은 현상이 느리고 메모리를 더 써요';
+  String get resolutionSub => '원본은 현상이 느리고 메모리를 더 써요';
 
   @override
   String get resOriginal => '원본';

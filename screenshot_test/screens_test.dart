@@ -13,10 +13,13 @@ import 'package:focal_cam/core/calibration.dart';
 import 'package:focal_cam/core/film_params.dart';
 import 'package:focal_cam/core/presets.dart';
 import 'package:focal_cam/data/app_state.dart';
+import 'package:focal_cam/data/pro_service.dart';
 import 'package:focal_cam/l10n/l10n.dart';
 import 'package:focal_cam/ui/camera_screen.dart';
 import 'package:focal_cam/ui/editor_screen.dart';
 import 'package:focal_cam/ui/film_sheet.dart';
+import 'package:focal_cam/ui/pro_sheet.dart';
+import 'package:focal_cam/ui/widgets/focal_ring.dart';
 import 'package:focal_cam/ui/samples.dart';
 import 'package:focal_cam/ui/settings_screen.dart';
 import 'package:focal_cam/ui/theme/fc_tokens.dart';
@@ -25,6 +28,8 @@ import 'package:focal_cam/ui/widgets/film_plate.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../test/support/fake_store.dart';
 
 const _nanum = '/usr/share/fonts/truetype/sand-box/google/Nanum Gothic';
 
@@ -61,34 +66,47 @@ Future<void> _shot(WidgetTester t, String name) async {
 /// 상태바 24dp 를 흉내 (목업 좌표계와 맞춤).
 Widget _wrap(Widget child, {Locale locale = const Locale('ko')}) =>
     RepaintBoundary(
-  key: _key,
-  child: MediaQuery(
-    data: const MediaQueryData(
-      size: Size(360, 800),
-      devicePixelRatio: 3,
-      padding: EdgeInsets.only(top: 24, bottom: 16),
-      viewPadding: EdgeInsets.only(top: 24, bottom: 16),
-    ),
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: fcTheme(),
-      locale: locale,
-      localizationsDelegates: const [
-        L.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: kSupportedLocales,
-      home: child,
-    ),
-  ),
-);
+      key: _key,
+      child: MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 800),
+          devicePixelRatio: 3,
+          padding: EdgeInsets.only(top: 24, bottom: 16),
+          viewPadding: EdgeInsets.only(top: 24, bottom: 16),
+        ),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: fcTheme(),
+          locale: locale,
+          localizationsDelegates: const [
+            L.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: kSupportedLocales,
+          home: child,
+        ),
+      ),
+    );
 
 void main() {
   setUpAll(_loadFonts);
 
-  Future<AppState> state(Map<String, Object> init) async {
-    SharedPreferences.setMockInitialValues(init);
-    return AppState(await SharedPreferences.getInstance());
+  /// 기존 화면 스크린샷은 Pro(구매 저장값) 상태로, 무료 화면은 pro: false 로.
+  /// 디버그 강제 열기 행은 릴리스처럼 숨긴다.
+  Future<AppState> state(
+    Map<String, Object> init, {
+    bool pro = true,
+    ProStore store = const UnavailableProStore(),
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      ...init,
+      if (pro) ProService.kEntitledKey: true,
+    });
+    return AppState(
+      await SharedPreferences.getInstance(),
+      store: store,
+      allowDebugPro: false,
+    );
   }
 
   // 3:4 세로 목업 사진
@@ -251,7 +269,11 @@ void main() {
   for (final c in [
     ('film_select_sheet', SampleScene.street, const Locale('ko')),
     ('film_select_sheet_food', SampleScene.food, const Locale('ko')),
-    ('film_select_sheet_landscape_en', SampleScene.landscape, const Locale('en')),
+    (
+      'film_select_sheet_landscape_en',
+      SampleScene.landscape,
+      const Locale('en'),
+    ),
     ('film_select_sheet_mine', SampleScene.mine, const Locale('ko')),
   ]) {
     testWidgets('필름 선택 시트 ${c.$1}', (t) async {
@@ -318,6 +340,88 @@ void main() {
       await t.pump(const Duration(milliseconds: 50));
     }
     await _shot(t, 'editor_positive');
+  });
+
+  // ---- v0.5.0 무료 / Pro ----
+  Future<AppState> freeCamera(WidgetTester t, {FakeStore? store}) async {
+    phone(t);
+    final s = await state(
+      {
+        'focal': 35,
+        'selected_preset': 'chrome',
+        'shots_today': 3,
+        'shots_date': today,
+      },
+      pro: false,
+      store: store ?? FakeStore(),
+    );
+    await s.pro.init();
+    s.setCalibration(cal('android', 'SM-S948N'));
+    return s;
+  }
+
+  testWidgets('무료 촬영 화면 (잠긴 렌즈 표시)', (t) async {
+    final s = await freeCamera(t);
+    await pumpCamera(t, s, minZ: 0.6, maxZ: 100, focus: const Offset(246, 330));
+    await _shot(t, 'main_35mm_free_locked');
+  });
+
+  testWidgets('Pro 시트: 잠긴 50mm 를 눌렀을 때 (ko)', (t) async {
+    final s = await freeCamera(t);
+    await pumpCamera(t, s, minZ: 0.6, maxZ: 100);
+    final ring = t.getCenter(find.byType(FocalRing));
+    await t.tapAt(ring + const Offset(64, -4));
+    await t.pumpAndSettle();
+    expect(find.byType(ProSheet), findsOneWidget);
+    await _shot(t, 'pro_sheet_lens50_ko');
+  });
+
+  testWidgets('Pro 시트: 잠긴 필름을 눌렀을 때 (en)', (t) async {
+    final s = await freeCamera(
+      t,
+      store: FakeStore(price: r'$2.99', currency: 'USD'),
+    );
+    ThumbCache.instance.reset();
+    FilmSheet.lastScene = SampleScene.street;
+    await pumpCamera(t, s, locale: const Locale('en'));
+    await t.tapAt(t.getCenter(find.byType(FilmPlate).first));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('film_positive')));
+    await t.pumpAndSettle();
+    expect(find.byType(ProSheet), findsOneWidget);
+    await _shot(t, 'pro_sheet_film_en');
+  });
+
+  testWidgets('무료 필름 선택 시트 (자물쇠)', (t) async {
+    final s = await freeCamera(t);
+    ThumbCache.instance.reset();
+    FilmSheet.lastScene = SampleScene.street;
+    await pumpCamera(t, s);
+    await t.tapAt(t.getCenter(find.byType(FilmPlate).first));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await _shot(t, 'film_select_sheet_free');
+  });
+
+  testWidgets('설정: Pro 섹션 (무료)', (t) async {
+    phone(t);
+    final s = await state({}, pro: false);
+    s.setCalibration(cal('android', 'SM-S948N'));
+    await t.pumpWidget(_wrap(SettingsScreen(state: s)));
+    await t.pump();
+    await t.scrollUntilVisible(
+      find.text('구매 복원'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -260));
+    await t.pump();
+    await _shot(t, 'settings_pro_section');
   });
 
   testWidgets('설정', (t) async {

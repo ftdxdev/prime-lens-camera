@@ -340,7 +340,7 @@
   "followsSystem": "시스템 설정",
   "secSave": "저장",
   "resolution": "저장 해상도",
-  "resolutionSub": "기본 긴 변 4096 · 원본은 현상이 느리고 메모리를 더 써요",
+  "resolutionSub": "원본은 현상이 느리고 메모리를 더 써요",
   "resOriginal": "원본",
   "resLongEdge": "긴 변 {n}",
   "@resLongEdge": {

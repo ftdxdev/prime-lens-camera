@@ -571,8 +571,7 @@ class LEn extends L {
   String get resolution => 'Resolution';
 
   @override
-  String get resolutionSub =>
-      'Default long edge 4096 · Full size develops slower and uses more memory';
+  String get resolutionSub => 'Full size develops slower and uses more memory';
 
   @override
   String get resOriginal => 'Full size';

@@ -18,6 +18,22 @@ class FakeStore implements ProStore {
   int buyCalls = 0;
   bool buyResult = true;
 
+  /// 스토어가 돌려줄 상품 (기본: KRW 3,900).
+  ProductDetails productDetails = product;
+
+  FakeStore({String? price, String currency = 'KRW', double? rawPrice}) {
+    if (price != null) {
+      productDetails = ProductDetails(
+        id: kProProductId,
+        title: 'Prime Lens Pro',
+        description: 'All lenses and films',
+        price: price,
+        rawPrice: rawPrice ?? 0,
+        currencyCode: currency,
+      );
+    }
+  }
+
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => ctrl.stream;
   @override
@@ -25,7 +41,7 @@ class FakeStore implements ProStore {
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
       ProductDetailsResponse(
-        productDetails: hasProduct ? [product] : const [],
+        productDetails: hasProduct ? [productDetails] : const [],
         notFoundIDs: hasProduct ? const [] : ids.toList(),
       );
   @override
