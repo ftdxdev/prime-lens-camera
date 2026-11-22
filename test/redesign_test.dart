@@ -69,7 +69,7 @@ void main() {
     expect(AppState(prefs).shotIndex, isEmpty);
   });
 
-  test('새 설정 기본값: 햅틱·코너·볼륨 키 켬, 셔터음 항상 켬', () async {
+  test('새 설정 기본값: 햅틱·코너·볼륨 키 켬, 셔터음 끄기 옵션 없음(시스템 음량·무음 모드를 따름)', () async {
     SharedPreferences.setMockInitialValues({});
     final s = AppState(await SharedPreferences.getInstance());
     expect(s.hapticsOn, isTrue);

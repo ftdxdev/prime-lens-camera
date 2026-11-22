@@ -116,7 +116,9 @@ class AppState extends ChangeNotifier {
   /// 볼륨 키 셔터 (기본 켬).
   bool volumeKeyShutter = true;
 
-  /// 셔터음은 국내 정책상 항상 켬 (끄기 옵션 없음).
+  /// 앱 설정에서 셔터음을 끄는 옵션은 없다. 다만 안드로이드는 시스템 효과음
+  /// (USAGE_ASSISTANCE_SONIFICATION) 스트림으로 재생하므로 시스템 음량·무음·진동 모드를 따른다.
+  /// 국내(TTA 권고) 강제 촬영음 정책은 CEO 결정 사항 — WORKLOG '정책' 참고.
   bool get shutterSoundOn => true;
 
   int _shotsToday = 0;

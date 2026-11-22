@@ -559,10 +559,10 @@ class LEn extends L {
 
   @override
   String get shutterSoundSub =>
-      'Soft mechanical click · always on (Korean camera-sound guideline)';
+      'Soft mechanical click · follows system volume and silent/vibrate mode';
 
   @override
-  String get alwaysOn => 'Always on';
+  String get followsSystem => 'System';
 
   @override
   String get secSave => 'Saving';
@@ -571,7 +571,8 @@ class LEn extends L {
   String get resolution => 'Resolution';
 
   @override
-  String get resolutionSub => 'Full size takes a few more seconds to develop';
+  String get resolutionSub =>
+      'Default long edge 4096 · Full size develops slower and uses more memory';
 
   @override
   String get resOriginal => 'Full size';
@@ -583,6 +584,136 @@ class LEn extends L {
 
   @override
   String get jpegQuality => 'JPEG quality';
+
+  @override
+  String get developTooLarge =>
+      'Photo too large to develop, saved without film';
+
+  @override
+  String get proTitle => 'Prime Lens Pro';
+
+  @override
+  String get proLead => 'Buy once. Every lens and every film, for good.';
+
+  @override
+  String proReasonLens(String alias, int n) {
+    return '${n}mm $alias · Pro lens';
+  }
+
+  @override
+  String proReasonFilm(String name) {
+    return '$name · Pro film';
+  }
+
+  @override
+  String get proReasonEditor => 'Filter editor · Pro feature';
+
+  @override
+  String get proRowLenses => 'Lenses';
+
+  @override
+  String get proRowFilms => 'Films';
+
+  @override
+  String proRowFilmsValue(int a, int n) {
+    return '+$n looks · $a in total';
+  }
+
+  @override
+  String get proRowEditor => 'Editor';
+
+  @override
+  String get proRowEditorValue => 'Edit filters · save My filters';
+
+  @override
+  String get proRowTerms => 'Payment';
+
+  @override
+  String get proRowTermsValue => 'One-time · no subscription, no ads';
+
+  @override
+  String proBuy(String price) {
+    return 'Buy for $price';
+  }
+
+  @override
+  String get proBuyNoPrice => 'Buy';
+
+  @override
+  String get proPurchasing => 'Processing…';
+
+  @override
+  String get proLoading => 'Checking the store…';
+
+  @override
+  String get proPending =>
+      'Payment pending. Pro unlocks automatically when it completes.';
+
+  @override
+  String get proUnavailable =>
+      'Can\'t reach the store right now. Free features keep working.';
+
+  @override
+  String get proError => 'The purchase didn\'t go through. Please try again.';
+
+  @override
+  String get proRestore => 'Restore purchase';
+
+  @override
+  String get proRestoreSub => 'Bring back a Pro purchase you already made';
+
+  @override
+  String get proRestored => 'Pro restored';
+
+  @override
+  String get proNothingToRestore => 'No purchase found for this account';
+
+  @override
+  String get proRestoreFailed =>
+      'Couldn\'t restore. Check the store connection.';
+
+  @override
+  String get proNote =>
+      'Payment is handled by Google Play or the App Store. Restore on any device with the same account.';
+
+  @override
+  String get proOwned => 'Pro unlocked · thank you';
+
+  @override
+  String get proUnlockedNow => 'All lenses and films are unlocked';
+
+  @override
+  String get proNotNow => 'Not now';
+
+  @override
+  String proLockedSem(String name) {
+    return '$name, locked, Pro';
+  }
+
+  @override
+  String get proLockedHint => 'Double-tap to see Pro';
+
+  @override
+  String get secPro => 'Pro';
+
+  @override
+  String get proStatusFree => 'Free version';
+
+  @override
+  String get proStatusFreeSub =>
+      '35mm and 4 films · Pro is a one-time purchase';
+
+  @override
+  String get proStatusOwnedSub => 'All lenses, films and the editor';
+
+  @override
+  String get proSeeMore => 'See Pro';
+
+  @override
+  String get debugPro => '[Debug] Force-unlock Pro';
+
+  @override
+  String get debugProSub => 'Debug builds only · for testing';
 
   @override
   String get secInfo => 'About';

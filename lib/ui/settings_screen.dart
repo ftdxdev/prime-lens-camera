@@ -86,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               state.hapticsOn,
               state.setHaptics,
             ),
-            _valueRow(tr.shutterSound, tr.shutterSoundSub, tr.alwaysOn),
+            _valueRow(tr.shutterSound, tr.shutterSoundSub, tr.followsSystem),
             _header(tr.secSave),
             _choiceRow<int?>(
               title: tr.resolution,

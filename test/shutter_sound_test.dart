@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -30,5 +31,23 @@ void main() {
       File('pubspec.yaml').readAsStringSync(),
       contains('assets/sounds/shutter.wav'),
     );
+  });
+
+  test('셔터음 설명 = 실제 동작 (시스템 음량·무음 모드를 따름)', () {
+    // 안드로이드: 시스템 효과음 스트림, iOS: ambient 카테고리 → 둘 다 무음 모드에서 조용해짐.
+    final kt = File(
+      'android/app/src/main/kotlin/com/aac/primelens/MainActivity.kt',
+    ).readAsStringSync();
+    expect(kt, contains('USAGE_ASSISTANCE_SONIFICATION'));
+    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    expect(swift, contains('.ambient'));
+    final ko =
+        jsonDecode(File('lib/l10n/app_ko.arb').readAsStringSync()) as Map;
+    final en =
+        jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map;
+    expect(ko['shutterSoundSub'], contains('무음'));
+    expect(ko['shutterSoundSub'], isNot(contains('끌 수 없')));
+    expect(en['shutterSoundSub'], contains('silent'));
+    expect(en['shutterSoundSub'], isNot(contains('always on')));
   });
 }
