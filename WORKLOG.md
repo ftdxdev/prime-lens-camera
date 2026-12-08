@@ -13,7 +13,7 @@
   - 24 **Street** · 28 **Snap** · 35 **Story** · 50 **Eye** · 75 **Portrait**
   - 화면은 디자인팀의 "기계식 바디(Machined Body)" 컨셉입니다. 무광 검정 바디, 각인 글씨, 주황 신호색 하나를 씁니다.
 - **차별점**: 기기별 화각 보정으로 폰마다 "실제 mm"를 맞춥니다. 시장조사에서 안드로이드에 이런 앱은 찾지 못했습니다.
-- **수익 모델(계획)**: 무료 다운로드 + **1회 구매 Pro**. 출시가 ₩3,900, 자리 잡으면 ₩6,900~9,900. 광고·구독은 넣지 않습니다. 35mm와 필름 3종은 평생 무료로 두는 안입니다.
+- **수익 모델**: 무료 다운로드 + **1회 구매 Pro**. 광고·구독은 넣지 않습니다. 35mm와 필름 3종은 평생 무료로 두는 안입니다.
 - **대상**: 갤럭시(S·Z) 사용자를 먼저 잡습니다. Play KR 소프트 런칭 후 iOS를 검토합니다.
 - **기술**: Flutter 3.50 / Dart 3.14, `camera`(CameraX), 순수 Dart 현상 파이프라인(`image` 패키지). 안드로이드 Kotlin(Camera2 감지·SoundPool), iOS Swift(AVFoundation, 미빌드).
 - **패키지 id**: `com.aac.primelens`. 저장소 폴더와 Dart 패키지 이름은 내부 이름 `focal_cam`으로 남아 있고, 화면이나 id에는 나오지 않습니다.
@@ -120,9 +120,9 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 - `db3fa9c` 문서·버전 → PR #2 생성(https://github.com/ftdxdev/prime-lens-camera/pull/2). 15:19 KST 대표님이 `main`에 머지.
 
 #### 대표님 결정 반영 (14:56 KST) — 같은 브랜치, PR #2 갱신
-- **업로드 키 생성** (대표님 승인: 박스, 저장소 밖) — `/home/box/keys/primelens/`(700)에 `upload-keystore.jks`(PKCS12, RSA 4096, 별칭 `upload`, 10000일, `CN=Prime Lens Camera, O=AI App Company, C=KR`), 비밀번호는 `openssl rand` 무작위 값으로 `key.properties`(600)에만 저장 — 화면·로그·저장소·채팅에 출력하지 않음. 업로드 인증서 `upload_certificate.pem` 내보냄. 업로드 인증서 SHA-256 `99:AB:08:6B:92:6B:E5:46:A8:87:60:DA:C5:63:35:35:24:B9:58:11:11:1C:6A:4D:61:05:93:8D:42:C5:73:64`. **백업은 대표님 몫**(`store/RELEASE.md` 1장).
+- **업로드 키 생성** (대표님 승인) — 업로드 키는 저장소 밖 한 곳에 만들었고, 비밀번호는 그 폴더의 `key.properties`에만 저장했습니다(화면·로그·저장소·채팅에 출력하지 않음). 업로드 인증서를 내보냈습니다. **백업은 대표님 몫**(`store/RELEASE.md` 1장).
 - **`df23047` 서명 설정 위치** — 환경 변수 `PRIMELENS_KEY_PROPERTIES` → `android/key.properties` 순서로 찾음. 이 박스의 `android/key.properties`는 위 파일로 가는 심볼릭 링크(`android/.gitignore`로 무시 확인).
-- 재빌드 후 확인: `apksigner verify --print-certs` (arm64 APK, v2 서명) · `keytool -printcert -jarfile` + `jarsigner -verify` (AAB) 둘 다 `CN=Prime Lens Camera, O=AI App Company, C=KR`, SHA-256 위 값과 같음 — 디버그 키(`26:AE:0A:51…`) 아님.
+- 재빌드 후 확인: `apksigner verify --print-certs` (arm64 APK, v2 서명) · `keytool -printcert -jarfile` + `jarsigner -verify` (AAB) 둘 다 `CN=Prime Lens Camera` — 디버그 키가 아님.
 - **`a03e8e3` 한국 셔터음** (대표님 결정: 한국에서는 무음·진동 모드에서도 TTA 표준 크기로)
   - 지역 판단 `lib/core/shutter_policy.dart`: **SIM 국가 → 접속 망 국가 → 시간대 `Asia/Seoul` → 지역 설정** 순서. 시작할 때는 기기 언어의 지역으로 먼저 추정하고 네이티브 단서가 오면 다시 판단.
   - 안드로이드(한국): `assets/sounds/shutter_kr.wav`(같은 파형 **+8 dB = AOSP 기본 셔터음 크기**, 피크 −6 dBFS)를, 기기가 셔터음을 강제하거나(국내 출시폰, API 33+ `MediaActionSound.mustPlayShutterSound()`) 벨소리 모드면 `FLAG_AUDIBILITY_ENFORCED`(제조사가 표준 크기로 맞춰 둔 강제 스트림), 그 밖에 무음·진동이면 `USAGE_ALARM` 스트림으로. 앱이 사용자 음량 설정을 바꾸지는 않음.
@@ -140,21 +140,9 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
   - 원본은 `store/privacy-policy.md`, `tool/build_legal_site.py`가 `legal-site/`를 만듦(외부 라이브러리 없음). 다시 배포하는 절차는 `store/RELEASE.md` 1-1장.
 - RELEASE·PLAY_CONSOLE_SETUP·등록정보·데이터 보안 문서에 URL 기입. 테스트가 사이트 HTML과 원본 md(절 제목·이메일·시행일)를 대조.
 
-## 3. 시장조사 요약 (`research/market-2026-11.md`, 2026-11-22)
+## 3. 시장조사 요약
 
-리브랜드 전에 작성해서 문서 안에서는 "포칼캠"으로 부릅니다.
-
-- **결론**: 화각+필름 앱은 이미 있지만 거의 다 아이폰 전용입니다. Leica LUX, Halide Mark III, mood.camera, Dazz, 101cam, 롤리즈, 올디 7개 중 안드로이드에도 있는 건 **롤리즈 하나**입니다. 기기별 실제 mm를 보정하는 안드로이드 앱은 확인하지 못했습니다. → **갤럭시 사용자 먼저, 1회 구매.**
-- **가격대**: KR 유료 감성 카메라는 ₩1,100~4,400, 대부분 1회 구매입니다(롤리즈 ₩3,900, 베리필름 ₩3,300 등). 101cam은 구독(월 ₩5,900)입니다.
-- **사용자 불만 1위**: 유료 벽·구독(Play 저평점 리뷰 822개 중 18%). → 구독은 출시 때 넣지 않습니다.
-- **리스크**
-  - 상표(필름·카메라 브랜드 이름과 비슷한 필터 이름) → 자체 이름을 쓰고, 스토어·광고에서 브랜드 언급을 금지합니다.
-  - 폰 기본 앱과 겹침: 35mm까지는 기본 앱이 해결합니다. → 가치는 50·75mm, 필름 커스텀, 촬영 손맛에 있습니다.
-  - 75mm 디지털 크롭 화질(망원 없는 폰은 픽셀 약 12%만 남음).
-  - 안드로이드 파편화.
-  - 101cam·Project Indigo 안드로이드판 진입.
-  - 니치 시장의 상한.
-- **제안 순서**: 실기기 검증 → 75mm 화질 대응 → 상표 정리 → 레시피(필터) 공유 → Play KR 소프트 런칭(인스타 릴스 "갤럭시로 35mm·50mm 찍기") → iOS는 반응을 보고 결정 → 경쟁 앱 월간 모니터링.
+시장조사 원본(`research/market-2026-11.md`)은 공개 저장소에서 뺐습니다(경쟁사 정보).
 
 ## 4. 주요 결정
 
@@ -167,18 +155,17 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 | 단렌즈 브랜딩 | Prime Lens Camera, 화각 별칭 Street/Snap/Story/Eye/Portrait | 기능(화각 선택)을 이름 자체로 전달 |
 | 무료 + 1회 구매 Pro (v0.5.0, 대표님 결정) | 구독·광고 없음. 상품 `primelens_pro` | 시장조사(구독 불만 1위, KR 1회 구매 관행) |
 | 무료 범위 | **35mm Story + 필름 4칸**(스탠다드 + 크롬·네거·모노). Pro: 24·28·50·75mm, 비비드·시네·포지티브·네거티브·하드 모노, 필터 편집기·내 필터 | 시장조사 '35mm와 필름 3종은 평생 무료'. 스탠다드(무보정)는 필름 수에 안 셈. 기본 앱도 35mm까지는 되므로 Pro 가치는 50·75mm와 커스텀 |
-| 가격 | 출시가 **₩3,900 / US $2.99**, 자리 잡으면 ₩6,900~9,900 검토 | 시장조사(롤리즈 ₩3,900, KR 유료 감성 카메라 ₩1,100~4,400) |
 | 원본 해상도는 무료 | 저장 해상도(원본/4096/2048)는 누구나. 기본 4096 | 성능·안전 옵션을 유료로 막으면 다크 패턴처럼 보임 |
 | 부드러운 Pro 안내 | 잠긴 것을 직접 눌렀을 때와 설정에서만 시트. 자동 팝업·타이머·할인 연출 없음 | 시장조사 불만 1위가 유료 벽 |
-| 업로드 키 (14:56 대표님 승인) | 박스의 저장소 밖 `/home/box/keys/primelens/`에 생성, 비밀번호는 그 폴더의 `key.properties`에만. Play 앱 서명(Google이 앱 서명 키 관리) 사용 전제 | 키 분실 시 업로드 키 재설정 가능. 백업은 대표님 |
+| 업로드 키 (14:56 대표님 승인) | 저장소 밖에 생성, 비밀번호는 같은 폴더의 `key.properties`에만. Play 앱 서명(Google이 앱 서명 키 관리) 사용 전제 | 키 분실 시 업로드 키 재설정 가능. 백업은 대표님 |
 | 라이선스 안전 자산 | 서체 IBM Plex(OFL), 셔터음 자체 합성, 샘플 사진 CC0만. `CREDITS.md`와 앱 라이선스 화면에 기록 | 스토어 출시 리스크 제거 |
 
 ## 4-1. 대표님 결정 필요 (정책·계정)
 
 1. ~~국내 셔터음 정책~~ → **결정(14:56)**: 한국에서는 무음·진동 모드에서도 표준 크기로. 구현 완료(`a03e8e3`), 실기기 dBA 측정은 남음.
 2. ~~문의 이메일~~ → **결정(18:14)**: `ftdxdev@gmail.com`. 반영 완료.
-3. ~~업로드 키 보관 위치~~ → **결정(14:56)**: 박스 `/home/box/keys/primelens/`에 생성 완료. ⚠️ **대표님이 이 폴더를 비밀 금고 + 오프라인 한 곳에 백업**해야 합니다(지금은 박스에만 있음). CI에 키를 넣을지도 결정 필요.
-4. **Play Console**: 개발자 계정 종류 — 사업자등록이 있으면 **조직 계정 권장**(D-U-N-S 필요, 12명×14일 테스트 없음). 개인이면 비공개 테스트 12명×14일 필수. 인앱 상품 `primelens_pro`(₩3,900 / $2.99), 라이선스 테스터. 한국 판매 시 통신판매업 신고번호·부가세 신고 여부는 세무사 확인. 절차: `store/PLAY_CONSOLE_SETUP.md`.
+3. ~~업로드 키 보관 위치~~ → **결정(14:56)**: 저장소 밖에 생성 완료. ⚠️ **대표님이 비밀 금고와 오프라인 백업 한 곳에 백업**해야 합니다.
+4. **Play Console**: 개발자 계정 종류 — 사업자등록이 있으면 **조직 계정 권장**(D-U-N-S 필요, 12명×14일 테스트 없음). 개인이면 비공개 테스트 12명×14일 필수. 인앱 상품 `primelens_pro`, 라이선스 테스터. 한국 판매 시 통신판매업 신고번호·부가세 신고 여부는 세무사 확인. 절차: `store/PLAY_CONSOLE_SETUP.md`.
 5. ~~개인정보처리방침 공개 URL~~ → https://primelens-legal.vercel.app/privacy (Vercel `primelens-legal`). 회사 도메인이 생기면 옮기기만 하면 됨.
 
 ## 5. 알려진 한계
@@ -214,5 +201,5 @@ pubspec 버전은 그대로 `0.4.0+5`입니다. 변경 내역은 CHANGELOG의 *U
 ## 7. 저장소 안내
 
 - `README.md` — 기능·빌드 방법·스크린샷 / `CHANGELOG.md` — 버전별 변경 / `CREDITS.md` — 외부 자료 출처·라이선스
-- `design/` — 디자인 스펙·목업·샘플 원본 / `research/` — 시장조사 / `store/` — 출시 절차(RELEASE)·Play Console 가이드·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급 / `legal-site/` — 개인정보처리방침 공개 사이트(생성물, `tool/build_legal_site.py`)
+- `design/` — 디자인 스펙·목업·샘플 원본 / `store/` — 출시 절차(RELEASE)·Play Console 가이드·개인정보처리방침·등록정보·데이터 보안·콘텐츠 등급 / `legal-site/` — 개인정보처리방침 공개 사이트(생성물, `tool/build_legal_site.py`)
 - APK는 저장소에 넣지 않습니다(`dist/`는 무시). 빌드: `flutter build apk --release --split-per-abi`

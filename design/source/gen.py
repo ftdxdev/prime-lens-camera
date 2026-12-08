@@ -1,6 +1,7 @@
 import os
-FONT = '/workspace/fc_design/fonts'
-IMG = '/workspace/fc_design/build/img'
+_HERE = os.path.dirname(os.path.abspath(__file__))
+FONT = os.path.join(_HERE, '..', 'fonts')
+IMG = os.path.join(_HERE, 'img')
 C = dict(bg='#0E0E0D', s1='#171716', s2='#22211F', line='#34322E', line2='#4A4843',
          dim='#6B6862', mute='#9A968E', ink='#EDEAE3', acc='#FF6A2B')
 CSS = f"""
