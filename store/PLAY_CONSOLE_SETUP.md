@@ -87,12 +87,11 @@
 
 1. G가 업로드 키로 서명한 AAB를 만듭니다:
    `build/app/outputs/bundle/release/app-release.aab` (v0.5.0, versionCode 6)
-   - 서명 확인 결과와 업로드 인증서 지문은 `RELEASE.md` 1장.
+   - 서명 확인 방법은 `RELEASE.md` 1장.
 2. **Test and release → Testing → Internal testing → Create new release**
 3. **Play 앱 서명(Play App Signing)**: 새 앱은 필수입니다. 처음 화면에서 기본값(**Google이 앱 서명 키를 만들고 관리**)을 고르세요. 그러면 첫 AAB에 서명한 키가 **업로드 키로 자동 등록**됩니다 — 따로 인증서를 올릴 필요가 없습니다.
-   - 업로드 후 **Test and release → Setup → App signing**에서 '업로드 키 인증서' SHA-256이 아래와 같은지 확인:
-     `99:AB:08:6B:92:6B:E5:46:A8:87:60:DA:C5:63:35:35:24:B9:58:11:11:1C:6A:4D:61:05:93:8D:42:C5:73:64`
-   - `upload_certificate.pem`(`/home/box/keys/primelens/`)은 나중에 **업로드 키 재설정**이나 CI 설정 때 씁니다.
+   - 업로드 후 **Test and release → Setup → App signing**에서 '업로드 키 인증서'가 우리가 만든 업로드 키와 같은지 확인(지문은 비공개로 보관).
+   - 내보낸 업로드 인증서는 나중에 **업로드 키 재설정**이나 CI 설정 때 씁니다.
    - 같은 화면의 **앱 서명 키** 인증서는 Google 것이므로, Play에서 받은 앱의 서명은 사이드로드 APK(`dist/`, 업로드 키 서명)와 다릅니다. 둘을 같은 폰에 덮어 설치할 수 없습니다 — 테스트 전에 사이드로드 버전을 지우세요.
 4. 출시 노트: `CHANGELOG.md`의 0.5.0 요약. 저장 → 검토 → **내부 테스트로 출시**.
 5. **Testers** 탭에서 이메일 목록(최대 100명) 만들기 → 참여 링크(opt-in URL)를 테스터에게 보내고, 각자 링크에서 '테스터 되기'를 누른 뒤 Play 스토어에서 설치.

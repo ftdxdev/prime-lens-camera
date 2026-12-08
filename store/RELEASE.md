@@ -11,22 +11,11 @@
 
 ## 1. 업로드 키
 
-### 위치 (경로만 적음 — 비밀번호는 이 문서·저장소·채팅 어디에도 없음)
-| 파일 | 경로 | 권한 |
-|---|---|---|
-| 키 저장소 (PKCS12) | `/home/box/keys/primelens/upload-keystore.jks` | 600 |
-| 비밀번호·별칭 | `/home/box/keys/primelens/key.properties` | 600 |
-| 업로드 인증서 (공개, Play에 보여줘도 됨) | `/home/box/keys/primelens/upload_certificate.pem` | 644 |
-| 폴더 | `/home/box/keys/primelens/` | 700 |
-
-- 저장소 밖(`/home/box/keys`)이고 git에 올라가지 않습니다. `android/key.properties`는 위 파일을 가리키는 **심볼릭 링크**이고 `.gitignore`(`android/.gitignore`)에 있습니다.
-- 키 정보: RSA 4096, 별칭 `upload`, 유효기간 10000일(2054-04-09까지), `CN=Prime Lens Camera, O=AI App Company, C=KR`. 비밀번호는 `openssl rand`로 만든 무작위 값.
-- 업로드 인증서 지문:
-  - SHA-256 `99:AB:08:6B:92:6B:E5:46:A8:87:60:DA:C5:63:35:35:24:B9:58:11:11:1C:6A:4D:61:05:93:8D:42:C5:73:64`
-  - SHA-1 `A4:B1:35:69:87:E6:6A:02:01:AB:E4:84:24:4F:3C:99:50:12:07:E4`
+### 위치
+업로드 키 저장소(`upload-keystore.jks`), 비밀번호·별칭(`key.properties`), 업로드 인증서는 **저장소 밖**에 한 곳에 보관합니다. 이 저장소에는 넣지 않습니다(`android/key.properties`는 git에서 무시됨). 키 위치와 지문은 공개 문서에 적지 않습니다.
 
 ### ⚠️ 백업은 대표님이 직접
-이 박스 한 곳에만 있습니다. **대표님이 `/home/box/keys/primelens/` 폴더(키 저장소 + key.properties)를 회사 비밀 금고(1Password 등)와 오프라인 백업 한 곳에 옮겨 두세요.** 비밀번호는 `key.properties` 안에 있으니 파일째 옮기면 됩니다. Play App Signing을 쓰면 업로드 키를 잃어도 Play Console에서 '업로드 키 재설정'을 요청할 수 있지만, 처리될 때까지 업데이트를 못 올립니다.
+키 저장소와 `key.properties`를 회사 비밀 금고(1Password 등)와 오프라인 백업 한 곳에 옮겨 두세요. 비밀번호는 `key.properties` 안에 있으니 파일째 옮기면 됩니다. Play App Signing을 쓰면 업로드 키를 잃어도 Play Console에서 '업로드 키 재설정'을 요청할 수 있지만, 처리될 때까지 업데이트를 못 올립니다.
 
 ### 빌드가 서명 설정을 찾는 순서 (`android/app/build.gradle.kts`)
 1. 환경 변수 `PRIMELENS_KEY_PROPERTIES` (절대 경로) — 다른 컴퓨터·CI용
@@ -45,7 +34,7 @@ BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
 ${BT}apksigner verify --print-certs dist/primelens-0.5.0-arm64.apk | grep -E "DN|SHA-256"
 keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -E "Owner|SHA256"
 ```
-`CN=Prime Lens Camera` + 위 SHA-256이면 정상, `CN=Android Debug`면 서명 설정을 못 찾은 것입니다.
+`CN=Prime Lens Camera`이면 정상, `CN=Android Debug`면 서명 설정을 못 찾은 것입니다.
 
 - CI(`build/prime-lens-apk` 브랜치)를 쓸 경우: `.jks`와 비밀번호를 GitHub Secrets에 넣고 워크플로에서 임시 `key.properties`를 만들어 `PRIMELENS_KEY_PROPERTIES`로 넘깁니다. ⚠️ 키를 CI에 넣을지는 대표님 결정.
 

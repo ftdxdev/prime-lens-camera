@@ -12,6 +12,6 @@
 | `source/looks.py` | 목업용 필름 느낌 근사 (numpy/Pillow) |
 | `source/img/teakle_alley_cc0.jpg` | 미리보기 사진 원본 — Wikimedia Commons "Teakle Alley Baltimore", User:Eplack, CC0 |
 
-다시 렌더링: 스크립트 안의 경로(`/workspace/fc_design/...`)를 이 폴더 기준으로 바꾼 뒤
+다시 렌더링 (`design/source`에서):
 `python3 looks.py && python3 gen.py`, 그 다음
 `google-chrome --headless=new --force-device-scale-factor=3 --window-size=360,800 --screenshot=out.png file://.../build/01_capture_main.html`.
